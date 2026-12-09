@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>生成控制（疼痛主題）</title>
+  <link rel="stylesheet" href="css/style.css">
+
+  <style>
+    .home-link{display:inline-flex; align-items:center; line-height:0; text-decoration:none}
+    .home-link:focus-visible{outline:2px solid #fff; outline-offset:4px}
+    :root{
+      --bg:#bae2e2; --brand:#005ca9; --brand-acc:#18c9c9; --text:#0f172a; --muted:#475569;
+      --panel:#fff; --footer:#e6edd9; --nav-h:70px; --radius:14px; --shadow:0 8px 30px rgba(0,0,0,.08);
+    }
+    html,body{height:100%}
+    body{
+      margin:0; padding:0;
+      font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Heiti TC",Arial,"Microsoft JhengHei",sans-serif;
+      color:var(--text); background:var(--bg)
+    }
+    .wrapper{min-height:100%;display:flex;flex-direction:column}
+
+    /* ===== 導覽列 ===== */
+    .navbar{
+      position:fixed; inset:0 0 auto 0; width:100%;
+      background:linear-gradient(to bottom,rgba(255,255,255,.75),rgba(255,255,255,.65)),var(--brand);
+      background-blend-mode:overlay;
+      display:flex; align-items:center;
+      padding:10px 16px; box-sizing:border-box; z-index:1000;
+      backdrop-filter:blur(10px); border-bottom:1px solid rgba(255,255,255,.35)
+    }
+    .navbar-inner{
+      width:min(1100px,100%); margin:0 auto;
+      padding:clamp(10px,2.5vw,14px) clamp(18px,4vw,32px);
+      display:flex; align-items:center; gap:16px; box-sizing:border-box;
+    }
+    .logo{height:40px}
+    .navbar-right{
+      margin-left:auto; display:flex; gap:10px; align-items:center;
+    }
+    .nav-link{
+      color:#fff; background:transparent; border:2px solid #fff;
+      padding:8px 14px; border-radius:10px; font-size:14px; cursor:pointer; white-space:nowrap
+    }
+    .nav-link:hover{background:var(--brand-acc);color:var(--brand);border-color:var(--brand-acc)}
+
+    /* ===== 主內容 ===== */
+    .main-content{flex:1; padding:calc(var(--nav-h) + 32px) 16px 50px; display:grid; place-items:center}
+    .panel{
+      width:min(980px,100%); background:var(--panel); border-radius:var(--radius);
+      box-shadow:var(--shadow); padding:clamp(18px,3vw,28px); border:1px solid rgba(0,0,0,.06)
+    }
+    h1{margin:0 0 12px; font-size:clamp(22px,3.6vw,34px)}
+    p.lead{margin:0 0 18px; color:var(--muted)}
+
+    .card{margin:14px 0 12px; padding:14px; border:1px solid #e5e7eb; border-radius:12px; background:#fafafa}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    select,input,button{padding:10px; border-radius:10px; border:1px solid #cbd5e1; font-size:14px}
+    button.primary{background:#0ea5e9; color:#fff; border:none}
+    button.secondary{background:#fff}
+    .status{margin-top:10px; background:#eefcf7; border:1px solid #c7f4e2; color:#064e3b; padding:10px; border-radius:8px; white-space:pre-line}
+    .danger{background:#fff1f2;border:1px solid #fecdd3;color:#9f1239}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+    .kv{display:grid; grid-template-columns:150px 1fr; gap:8px; align-items:center}
+    .preview{background:#0b1324; color:#e2e8f0; border-radius:10px; padding:12px; overflow:auto; max-height:300px}
+    .muted{color:#64748b; font-size:13px}
+
+    /* ====== 響應式：折行、滿版、單欄 ====== */
+    @media (max-width: 900px){
+      .navbar-inner{padding-left:clamp(12px,4vw,20px); padding-right:clamp(12px,4vw,20px)}
+      .navbar-right{overflow-x:auto; scrollbar-width:none}
+      .navbar-right::-webkit-scrollbar{height:0}
+      .panel{width:100%}
+      .kv{grid-template-columns:130px 1fr}
+    }
+    @media (max-width: 680px){
+      .row{display:grid; grid-template-columns:1fr; gap:8px}
+      select,input,button{width:100%}           /* 控制項滿版 */
+      .kv{grid-template-columns:1fr}            /* 兩欄 → 單欄 */
+      .preview{max-height:260px}
+    }
+    @media (max-width: 420px){
+      body{font-size:15px}
+      .logo{height:32px}
+      .nav-link{padding:8px 10px; font-size:13px}
+      .panel{padding:16px}
+      .card{padding:12px}
+    }
+    @media (prefers-reduced-motion: reduce){
+      *{scroll-behavior:auto; transition:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <!-- 導覽列 -->
+    <nav class="navbar">
+      <div class="navbar-inner">
+        <a href="index.html" class="home-link" aria-label="回到首頁">
+        <img src="images/logo.png" alt="醫言難盡首頁" class="logo">
+      </a>
+        <div class="navbar-right">
+          <button class="nav-link" onclick="location.href='index.html'">首頁</button>
+          <button class="nav-link" onclick="location.href='AI_atmosphere.html'">一鍵生成教案</button>
+          <button class="nav-link" onclick="location.href='dialogue.html'">對話頁</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <section class="panel">
+        <h1>生成控制（疼痛主題）</h1>
+        <p class="lead">於此設定目前全站生成的「主要症狀」。儲存後，所有使用者按下「開始生成」都會以該主題為中心；實際的病因/診斷仍由 AI 多樣化產生。</p>
+
+        <!-- 目前設定 -->
+        <div class="card">
+          <div class="kv">
+            <div>目前主題</div>
+            <div id="curTopic">（讀取中…）</div>
+          </div>
+          <div class="kv">
+            <div>主題代碼</div>
+            <div id="curCode" class="mono muted">—</div>
+          </div>
+        </div>
+
+        <!-- 編輯器 -->
+        <div class="card">
+          <div class="row">
+            <label for="sel">選擇主題</label>
+            <select id="sel" disabled>
+              <option>載入中…</option>
+            </select>
+
+            
+            <button id="btnSave" class="primary">儲存主題</button>
+            <button id="btnReload" class="secondary">重新整理</button>
+          </div>
+          <div class="muted" style="margin-top:6px">
+            只有已登入且具有管理權限的帳號可以儲存設定。
+          </div>
+          <div id="msg" class="status" style="display:none"></div>
+        </div>
+
+        <!-- 驗證：產生測試案例 -->
+        <div class="card">
+          <div class="row">
+            <button id="btnTest" class="secondary">產生測試案例</button>
+            <span class="muted">用目前主題呼叫 /generate-json-only，顯示重點欄位做快速驗證。</span>
+          </div>
+          <div id="testBox" style="margin-top:10px; display:none">
+            <div class="kv">
+              <div>使用主題</div>
+              <div id="tTopic">—</div>
+            </div>
+            <div class="kv">
+              <div>病人主訴</div>
+              <div id="tCC" class="mono">—</div>
+            </div>
+            <div class="kv">
+              <div>現況摘要</div>
+              <div id="tNow" class="mono">—</div>
+            </div>
+            <div style="margin-top:10px">
+              <div class="muted">原始 JSON（節錄）</div>
+              <pre id="tRaw" class="preview"></pre>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Contact Us｜MEQA實驗室｜blackwind191121@gmail.com</p>
+    </footer>
+  </div>
+
+  <script>
+    const API = '/api3001';
+
+    const $ = (id) => document.getElementById(id);
+    const elSel     = $('sel');
+    const elCur     = $('curTopic');
+    const elCode    = $('curCode');
+    const elMsg     = $('msg');
+
+    const elBtnSave = $('btnSave');
+    const elBtnTest = $('btnTest');
+    const elBtnReload = $('btnReload');
+
+    const elTBox  = $('testBox');
+    const elTTopic= $('tTopic');
+    const elTCC   = $('tCC');
+    const elTNow  = $('tNow');
+    const elTRaw  = $('tRaw');
+
+    function showMsg(text, danger=false){
+      elMsg.style.display = 'block';
+      elMsg.classList.toggle('danger', !!danger);
+      elMsg.textContent = text;
+    }
+    function hideMsg(){ elMsg.style.display = 'none'; }
+
+    async function fetchJSON(url, opt){
+      const r = await fetch(url, opt);
+      const t = await r.text();
+      try{
+        const j = JSON.parse(t);
+        if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        return j;
+      }catch(e){
+        if (!r.ok) throw new Error(t.slice(0,200));
+        throw e;
+      }
+    }
+
+    async function loadPainUI(){
+      hideMsg();
+      try{
+        const [cats, cur] = await Promise.all([
+          fetchJSON(`${API}/pain-categories`, { cache:'no-store' }),
+          fetchJSON(`${API}/pain-setting`, { cache:'no-store' })
+        ]);
+
+        // 清單
+        elSel.innerHTML = '';
+        (cats.items || []).forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.code;
+          opt.textContent = item.label;
+          elSel.appendChild(opt);
+        });
+        elSel.value = cur.pain_code || 'any';
+        elSel.disabled = false;
+
+        // 目前
+        elCur.textContent = cur.pain_label || '（不限主題）';
+        elCode.textContent = cur.pain_code || 'any';
+
+        // 金鑰回填（僅存 session）
+
+      }catch(err){
+        elSel.innerHTML = '<option value="any">（讀取失敗）</option>';
+        elCur.textContent = '（讀取失敗）';
+        elCode.textContent = '—';
+        showMsg('讀取主題清單或目前設定失敗：' + err.message, true);
+      }
+    }
+
+    async function savePain(){
+      hideMsg();
+      const code = elSel.value;
+
+
+      try{
+        const ret = await fetchJSON(`${API}/pain-setting`, {
+          method:'POST',
+          headers:{
+            'Content-Type':'application/json',
+
+          },
+          body: JSON.stringify({ pain_code: code })
+        });
+        // 更新目前顯示
+        elCur.textContent = ret.pain_label || elSel.options[elSel.selectedIndex]?.textContent || '';
+        elCode.textContent = ret.pain_code || code;
+
+        showMsg('主題已更新 ✅');
+      }catch(err){
+        showMsg('儲存失敗：' + err.message, true);
+      }
+    }
+
+    function makeIdemKey(){
+      try{ if (crypto?.randomUUID) return crypto.randomUUID(); } catch(_){}
+      return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    async function testGenerate(){
+      hideMsg();
+      elTBox.style.display = 'none';
+      try{
+        const payload = {
+          prompt: { user: '請幫我生成完整 NPC 教案（測試）' },
+          idempotency_key: makeIdemKey(),
+          users_level: 2
+        };
+        const ret = await fetchJSON(`${API}/generate-json-only`, {
+          method:'POST',
+          headers:{ 'Content-Type':'application/json' },
+          body: JSON.stringify(payload),
+          cache:'no-store'
+        });
+        const fc = ret.data || {};
+        const pa = {chief_complaint:fc.patient?.Reason_for_admission,current_status:'標準答案只保存在伺服器'};
+        const mt = fc.meta?.pain_topic || { code:'any', label:'（不限）' };
+
+        elTTopic.textContent = `${mt.label}（${mt.code}）`;
+        elTCC.textContent    = (pa.chief_complaint || '—').toString();
+        elTNow.textContent   = (pa.current_status  || '—').toString();
+
+        const brief = {
+          meta: fc.meta,
+          patient: { ID: fc.patient?.ID, gender: fc.patient?.gender, age: fc.patient?.age },
+          patient_answer: {
+            chief_complaint: pa.chief_complaint,
+            onset_and_course: pa.onset_and_course,
+            current_status: pa.current_status
+          }
+        };
+        elTRaw.textContent = JSON.stringify(brief, null, 2);
+
+        elTBox.style.display = 'block';
+        showMsg('測試生成成功 ✅');
+      }catch(err){
+        showMsg('測試生成失敗：' + err.message, true);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadPainUI);
+    document.getElementById('btnSave').addEventListener('click', savePain);
+    document.getElementById('btnTest').addEventListener('click', testGenerate);
+    document.getElementById('btnReload').addEventListener('click', loadPainUI);
+  </script>
+</body>
+</html>

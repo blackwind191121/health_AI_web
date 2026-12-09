@@ -1,0 +1,496 @@
+<!DOCTYPE html>  
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>NPC 對話介面（單一CSS版）</title>
+  <link rel="stylesheet" href="css/dialogue.css"/>
+
+  <!-- 覆蓋/補強的少量樣式：背景層、NPC貼地、可下拉、JSON Modal、小鈕 -->
+
+
+</head>
+<body>
+<div id="fitbox"> 
+  <div id="app-fit">
+    <!-- Navbar -->
+    <nav class="navbar" id="topNav">
+      <div class="navbar-inner">
+        <div class="navbar-left">
+          <a href="index.html" class="home-link" aria-label="回到首頁">
+           <img src="images/logo.png" alt="醫言難盡首頁" class="logo">
+          </a>
+        </div>
+        <div class="navbar-right">
+          <button class="nav-link" onclick="location.href='index.html'">關於醫言難盡</button>
+          <button class="login-btn" onclick="location.href='login.html'">登出</button>
+        </div>
+      </div>
+    </nav>
+    <div class="nav-spacer" aria-hidden="true"></div>
+
+    <!-- 開場漫畫 Modal（預設會顯示；?intro=0 可關） -->
+    <div id="introModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="introTitle" aria-describedby="introDesc" hidden>
+      <div class="modal-card" role="document">
+        <h2 id="introTitle" class="modal-title">情境漫畫</h2>
+        <div id="introDesc" class="modal-body">
+          <div id="comicViewer" class="comic-viewer" role="img" aria-label="情境漫畫">
+            <button id="comicPrev" class="comic-nav prev" aria-label="上一頁">上一頁</button>
+            <img id="comicImage" alt="情境漫畫第 1 張" />
+            <button id="comicNext" class="comic-nav next" aria-label="下一頁">下一頁</button>
+            <div id="comicPager" class="comic-pager">1 / 15</div>
+          </div>
+          <p class="hint">
+            操作：點圖片<strong>右半邊</strong>下一頁、<strong>左半邊</strong>上一頁。可隨時「跳過」。
+          </p>
+        </div>
+        <div class="modal-actions">
+          <button id="btnSkipIntro" class="btn-ghost" title="略過漫畫">跳過</button>
+          <button id="btnEnterWard" class="btn-primary" style="display:none;">進入病房</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 病歷 Modal -->
+    <div id="caseModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="caseTitle" aria-hidden="true">
+      <div class="case-card" role="document">
+        <div class="case-header">
+          <h2 id="caseTitle">病歷資訊</h2>
+          <div class="case-tools">
+            <button id="btnCloseCaseModal" class="btn-close" aria-label="關閉">✕</button>
+          </div>
+        </div>
+        <div class="case-body">
+          <iframe id="caseIframe" title="病歷內容" loading="lazy"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- JSON 檢視器 -->
+    <div id="jsonModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="jsonTitle" hidden>
+      <div class="modal-card" role="document">
+        <div class="case-header">
+          <h2 id="jsonTitle">JSON 檢視器</h2>
+          <div class="case-tools">
+            <button id="btnCopyJSON" class="btn">複製</button>
+            <button id="btnDownloadJSON" class="btn">下載</button>
+            <button id="btnCloseJSON" class="btn-close" aria-label="關閉">✕</button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <textarea id="jsonText" readonly></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主內容 -->
+    <main class="dialogue-container" id="mainContent">
+      <h1 class="npc-name" id="titleName">病人：XXX
+        <span id="stateBadge" class="state-badge" style="display:none"></span>
+      </h1>
+
+      <div class="hud">
+        <span class="hud-badge timer">⏱️ 剩餘 <strong id="timerText">--:--</strong></span>
+        <span class="hud-badge level">LEVEL <strong id="levelText">-</strong></span>
+        <span class="hud-deadline" id="timerDeadline"></span>
+        <button class="btn" id="btnFinish" title="結束並回到首頁">結束訓練</button>
+      </div>
+
+      <!-- 🎬 場景舞台 -->
+      <div class="stage" id="stage">
+        <!-- 背景圖（在四個 NPC 背後） -->
+        <img id="imgBG" class="stage-bg" alt="病房背景"
+             src="/health_AI_web/NPC_image/ward_of_a_hospital.png">
+
+        <div class="npc-stack" aria-hidden="true">
+          <img id="imgPatient" class="npc patient" alt="病人">
+          <img id="imgDoctor"  class="npc doctor"  alt="醫生" style="display:none">
+          <img id="imgFamily"  class="npc family"  alt="家屬">
+          <img id="imgNurse"   class="npc nurse"   alt="護士" style="display:none">
+        </div>
+
+        <!-- 對話泡泡層 -->
+        <div id="bubbleLayer" class="bubble-layer" aria-hidden="true"></div>
+
+        <!-- 右側直排按鈕（圖示） -->
+        <div class="action-group" id="actionGroup">
+          <button id="btnViewCase" class="action-button icon-only" title="查看病歷" aria-label="查看病歷">
+            <img id="iconViewCase" src="images/Button/View_medical_records.png"
+                 data-src="images/Button/View_medical_records.png"
+                 data-hover="images/Button/push_View_medical_records.png"
+                 alt="查看病歷">
+          </button>
+          <button id="btnCallDoctor" class="action-button icon-only" title="呼叫醫師" aria-label="呼叫醫師">
+            <img id="iconCallDoctor" src="images/Button/call_doctor.png"
+                 data-src="images/Button/call_doctor.png"
+                 data-hover="images/Button/push_call_doctor.png"
+                 alt="呼叫醫師">
+          </button>
+          <button id="btnCallNurse" class="action-button icon-only" title="呼叫護理師" aria-label="呼叫護理師">
+            <img id="iconCallNurse" src="images/Button/call_nurse.png"
+                 data-src="images/Button/call_nurse.png"
+                 data-hover="images/Button/push_call_nurse.png"
+                 alt="呼叫護理師">
+          </button>
+            <!-- 🔽 新增：提示 / 操作建議 -->
+  <button id="btnOpenTips" class="action-button icon-only" title="提示 / 操作建議" aria-label="提示 / 操作建議">
+    <img
+      id="iconPrompt"
+      src="images/Button/Prompt_button.png"
+      data-src="images/Button/Prompt_button.png"
+      data-hover="images/Button/push_Prompt_button.png"
+      alt="提示 / 操作建議">
+  </button>
+</div>
+
+
+
+        <!-- 對話 + 輸入 -->
+        <div class="npc-speech">
+          <div class="input-area">
+            <select id="talkToSelect" class="talkto-select" title="選擇要傳送給誰"></select>
+            <input type="text" id="userInput" placeholder="請輸入訊息..." autocomplete="off">
+            <button id="micButton" class="mic-button" title="語音輸入" aria-label="語音輸入">🎤</button>
+            <button id="sendBtn" class="send-button" title="送出訊息" aria-label="送出訊息">送出</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+
+  </div><!-- /#app-fit -->
+
+  <!-- 祕密 JSON 小鈕 -->
+  
+
+
+  <!-- 提示漫畫 Modal -->
+<div id="tipsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tipsTitle" hidden>
+  <div class="modal-card" role="document" style="max-width:min(1040px,96vw);max-height:min(92vh,820px);display:flex;flex-direction:column;">
+    <div class="case-header" style="display:flex;align-items:center;justify-content:space-between;">
+      <h2 id="tipsTitle">提示 / 操作建議</h2>
+      <div class="case-tools">
+        <button id="btnCloseTips" class="btn-close" aria-label="關閉">✕</button>
+      </div>
+    </div>
+
+    <div class="modal-body" style="display:grid;grid-template-columns:1.2fr .8fr;gap:16px;overflow:auto;">
+      <!-- 左：漫畫式圖片 -->
+      <div class="comic-viewer" id="tipsViewer" style="position:relative;display:grid;grid-template-rows:auto auto;justify-items:center;gap:10px;">
+        <img id="tipsImage" alt="提示圖" style="display:block;width:100%;height:auto;max-width:min(96vw,980px);max-height:70vh;object-fit:contain;margin:0 auto;">
+        <div id="tipsPager" class="comic-pager" style="position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;font-weight:600;padding:4px 8px;border-radius:8px;">1 / 2</div>
+        <div id="tipsControls" style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+          <button id="tipsPrev" class="comic-nav">上一張</button>
+          <button id="tipsNext" class="comic-nav">下一張</button>
+        </div>
+      </div>
+
+      <!-- 右：說明文字 -->
+      <aside style="align-self:start;">
+        <h3 style="margin:.2rem 0 .6rem;">本回合目標</h3>
+        <p>了解病人的狀況，並把你了解的重點回報給醫師。有問題可呼叫護理師前輩。</p>
+
+        <h4 style="margin:1rem 0 .4rem;">建議詢問方向</h4>
+        <ul style="margin:.2rem 0 1rem 1.2rem;">
+          <li>哪裡痛？</li>
+          <li>在痛之前發生了什麼？</li>
+          <li>痛的程度如何？（如 0–10 分）</li>
+          <li>還有沒有其他伴隨症狀？</li>
+        </ul>
+
+        <h4 style="margin:1rem 0 .4rem;">互動小技巧</h4>
+        <ul style="margin:.2rem 0 0 1.2rem;">
+          <li>先同理病人的不適，再進行釐清。</li>
+          <li>必要時呼叫醫師；若卡關，呼叫護理師前輩尋求做法。</li>
+        </ul>
+      </aside>
+    </div>
+
+    <div class="modal-actions" style="display:flex;gap:10px;justify-content:center;padding-top:8px;">
+      <button id="btnCloseTipsBottom" class="btn-primary">我知道了</button>
+    </div>
+  </div>
+</div>
+<!-- 醫師回覆彈窗 -->
+<div id="doctorReplyModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="doctorReplyTitle">
+  <div class="modal-card" role="document" style="max-width:min(520px,92vw);text-align:center;">
+    <h3 id="doctorReplyTitle" class="modal-title">醫師回覆</h3>
+    <p id="doctorReplyText" style="margin:.5rem 0 1rem;color:#334155;">醫師正在思考中...</p>
+    <div class="modal-actions" style="display:flex;gap:10px;justify-content:center;">
+      <button id="btnBackToGen2" class="btn-primary">回到生成頁</button>
+      <button id="btnCloseDoctorReply" class="btn-ghost">關閉</button>
+    </div>
+  </div>
+</div>
+  <!-- 主程式 (ES Modules) -->
+  <!-- 同步 navbar / 輸入列 高度到 CSS 變數（非侵入） -->
+  <script>
+    (function syncLayoutVars(){
+      const root = document.documentElement;
+      const nav = document.getElementById('topNav');
+      const speech = document.querySelector('.npc-speech');
+      const stage = document.getElementById('stage');
+      const app = document.getElementById('app-fit');
+
+      // debounce via rAF
+      let rafId = null;
+
+      function updateVars(){
+        const navH = nav ? Math.round(nav.getBoundingClientRect().height) : 70;
+        root.style.setProperty('--nav-h', navH + 'px');
+
+        const speechH = speech ? Math.round(speech.getBoundingClientRect().height) : (parseInt(getComputedStyle(root).getPropertyValue('--speech-h')) || 96);
+        root.style.setProperty('--speech-h', speechH + 'px');
+        root.style.setProperty('--vp-bottom', `calc(${speechH}px + 24px)`);
+
+        if(app) {
+          // keep app-fit sized to viewport minus navbar; do not force overflow rules here
+          app.style.minHeight = `calc(100vh - ${navH}px)`;
+        }
+
+        scheduleScale();
+      }
+
+      function scheduleScale(){
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(applyScale);
+      }
+
+      function applyScale(){
+        rafId = null;
+        if (!stage) return;
+
+        // Temporarily clear transforms/height to measure natural size
+        stage.style.transform = '';
+        stage.style.height = '';
+
+        // Force reflow to get natural size
+        const rect = stage.getBoundingClientRect();
+        const naturalH = rect.height || stage.offsetHeight || 600;
+        const naturalW = rect.width || stage.offsetWidth || 800;
+
+        const navH = nav ? nav.getBoundingClientRect().height : 0;
+        const speechH = speech ? speech.getBoundingClientRect().height : 0;
+
+        // available space (height) between nav and input area
+        const availableH = Math.max(120, window.innerHeight - navH - speechH - 24);
+        // available width inside app-fit (respect centered max-width)
+        const availableW = Math.max(320, (app ? app.clientWidth : window.innerWidth) - 24);
+
+        // compute scale for both dimensions and pick the smaller (fit-to-box)
+        const scaleH = availableH / naturalH;
+        const scaleW = availableW / naturalW;
+        let scale = Math.min(1, scaleH, scaleW);
+
+        if (!isFinite(scale) || scale <= 0) scale = 1;
+
+        // apply CSS var and transform
+        root.style.setProperty('--page-scale', String(scale));
+        stage.style.transformOrigin = 'top center';
+        stage.style.transform = `scale(${scale})`;
+
+        // set an explicit height on stage equal to the scaled natural height so layout will reserve correct space
+        stage.style.height = Math.round(naturalH * scale) + 'px';
+      }
+
+      // update on important events
+      window.addEventListener('load', () => { updateVars(); });
+      window.addEventListener('resize', () => { updateVars(); });
+      window.addEventListener('orientationchange', () => { setTimeout(updateVars, 180); });
+
+      // also update when background image or stage resizes
+      const bg = document.getElementById('imgBG');
+      if (bg) {
+        if (!bg.complete) bg.addEventListener('load', updateVars);
+      }
+
+      // ResizeObserver to catch dynamic content changes inside the stage
+      try {
+        const ro = new ResizeObserver(() => { scheduleScale(); });
+        if (stage) ro.observe(stage);
+        if (bg) ro.observe(bg);
+      } catch(e){ /* ResizeObserver unsupported: fallback handled by resize/load events */ }
+
+      // expose for debugging / manual trigger
+      window.__updateLayoutVars = updateVars;
+      // initial call
+      updateVars();
+    })();
+  </script>
+<script type="module" src="js/dialogue.js"></script>
+<!-- 結束提示層（由 JS 控制顯示/隱藏） -->
+<div id="finalNotice" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="finalNoticeTitle">
+  <div class="modal-card" role="document" style="max-width:min(520px,92vw);text-align:center;">
+    <h3 id="finalNoticeTitle" class="modal-title">訓練已結束</h3>
+    <p id="finalNoticeText" style="margin:.5rem 0 1rem;color:#334155;">—</p>
+    <div class="modal-actions" style="display:flex;gap:10px;justify-content:center;">
+      <button id="btnBackToGen" class="btn-primary">回到生成頁</button>
+      <button id="btnFinalClose" class="btn-ghost">關閉</button>
+    </div>
+  </div>
+</div>
+<script>
+/** —— 結束提示 + 倒數凍結：整合版 —— */
+
+/** 一鍵凍結倒數（即使剩餘時間 > 0） */
+(function freezePatch(){
+  // 追蹤是否已凍結/已顯示
+  window.__finalFrozen = false;
+  window.__finalShown  = false;
+
+  // 保存原生計時器
+  const _setInterval = window.setInterval;
+  const _setTimeout  = window.setTimeout;
+  const _clearInterval = window.clearInterval;
+  const _clearTimeout  = window.clearTimeout;
+
+  // 可選：攔截 SSE 的 timer 推播（若頁面有用 EventSource）
+  const _EventSource = window.EventSource;
+  if (_EventSource && !_EventSource.__patchedForFreeze) {
+    const PatchedES = function(url, conf){
+      const es = new _EventSource(url, conf);
+      const origAdd = es.addEventListener.bind(es);
+      es.addEventListener = function(type, handler, ...rest){
+        if (type === 'message') {
+          const wrapped = function(evt){
+            try{
+              if (!window.__finalFrozen) return handler(evt);
+              // finalFrozen: 嘗試過濾掉 timer 推播
+              const data = typeof evt.data === 'string' ? JSON.parse(evt.data) : evt.data;
+              if (data && data.type === 'timer') return; // 忽略
+            }catch(e){}
+            return handler(evt);
+          };
+          return origAdd(type, wrapped, ...rest);
+        }
+        return origAdd(type, handler, ...rest);
+      };
+      return es;
+    };
+    PatchedES.prototype = _EventSource.prototype;
+    Object.assign(PatchedES, _EventSource);
+    window.EventSource = PatchedES;
+    window.EventSource.__patchedForFreeze = true;
+  }
+
+  // 可選：攔截 WebSocket 的 timer 推播（若頁面用 WS）
+  const _WebSocket = window.WebSocket;
+  if (_WebSocket && !_WebSocket.__patchedForFreeze) {
+    const PatchedWS = function(url, protocols){
+      const ws = new _WebSocket(url, protocols);
+      ws.addEventListener('message', (evt) => {
+        if (!window.__finalFrozen) return;
+        try{
+          const data = typeof evt.data === 'string' ? JSON.parse(evt.data) : evt.data;
+          if (data && data.type === 'timer') {
+            evt.stopImmediatePropagation?.();
+            return;
+          }
+        }catch(e){}
+      }, true); // capture phase
+      return ws;
+    };
+    PatchedWS.prototype = _WebSocket.prototype;
+    window.WebSocket = PatchedWS;
+    window.WebSocket.__patchedForFreeze = true;
+  }
+
+  // 對外：凍結倒數
+  window.freezeCountdown = function(){
+    if (window.__finalFrozen) return;
+    window.__finalFrozen = true;
+
+    // 1) 清空現有所有 timeout/interval
+    try {
+      const maxTI = _setTimeout(()=>{},0);
+      for (let i=0;i<=maxTI;i++) _clearTimeout(i);
+      const maxII = _setInterval(()=>{},0);
+      for (let i=0;i<=maxII;i++) _clearInterval(i);
+    } catch(e){ console.warn('clear timers failed', e); }
+
+    // 2) 禁用後續 setTimeout/Interval
+    window.setInterval = function(){ return -1; };
+    window.setTimeout  = function(){ return -1; };
+
+    // 3) 視覺提示已凍結（可依你的 DOM 調整選擇器）
+    const candidates = Array.from(document.querySelectorAll(
+      '#countdown, #timer, #timeLeft, .countdown, .timer, .time-left'
+    ));
+    candidates.forEach(el => { el.style.opacity = '0.5'; el.style.filter = 'grayscale(100%)'; });
+  };
+})();
+
+/** 顯示結束提示（後端回傳 finalNotice: {status, stage, text, returnUrl}） */
+window.showFinalNotice = function(n){
+  try{
+    if (window.__finalShown) return; // 避免重複彈出
+    window.__finalShown = true;
+
+    // 先凍結倒數
+    try { window.freezeCountdown(); } catch(e){}
+
+    var box   = document.getElementById('finalNotice');
+    var title = document.getElementById('finalNoticeTitle');
+    var text  = document.getElementById('finalNoticeText');
+    var btnBack  = document.getElementById('btnBackToGen');
+    var btnClose = document.getElementById('btnFinalClose');
+
+    var ok = /pass|finalized/i.test((n && n.status) || "");
+    title.textContent = ok ? '考核通過！🎉' : (n && n.status === 'fail' ? '這次考核未通過' : '本次訓練已結束');
+    text.textContent  = (n && n.text) || (ok ? '最終考核通過！' : '已結束。');
+
+    // 綁定返回
+    var returnUrl = (n && n.returnUrl) || 'AI_atmosphere.html';
+    btnBack.onclick  = function(){ location.href = returnUrl; };
+    btnClose.onclick = function(){ box.hidden = true; box.classList.remove('show'); };
+
+    // Esc 可收起（不影響回頁邏輯）
+    function onKey(e){ if(e.key==='Escape'){ box.hidden = true; box.classList.remove('show'); window.removeEventListener('keydown', onKey); } }
+    window.addEventListener('keydown', onKey);
+
+    // 結束後鎖住輸入與操作（若存在）
+    ['userInput','sendBtn','btnCallDoctor','btnCallNurse'].forEach(function(id){
+      var el = document.getElementById(id); if (el) el.setAttribute('disabled','true');
+    });
+
+    // 確保浮層在最上層
+    box.style.zIndex = '2147483646';
+    box.hidden = false;
+    box.classList.add('show');
+  }catch(e){
+    console.error('showFinalNotice error', e);
+    alert((n && n.text) || '本次訓練已結束');
+    var url = (n && n.returnUrl) || 'AI_atmosphere.html';
+    if (confirm('要回到生成頁嗎？')) location.href = url;
+  }
+};
+
+/** 攔截所有 fetch：若回傳 JSON 內含 finalNotice 就顯示 */
+(function(){
+  if (!window.fetch) return;
+  var _fetch = window.fetch;
+  window.fetch = function(){
+    return _fetch.apply(this, arguments).then(function(res){
+      try{
+        var clone = res.clone();
+        var ct = (clone.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('json')) { // 更寬鬆：任何 *json* 都吃
+          clone.json().then(function(data){
+            if (data && data.finalNotice && !window.__finalShown) {
+              window.showFinalNotice(data.finalNotice);
+            }
+          }).catch(function(){ /* ignore */ });
+        }
+      }catch(e){ /* ignore */ }
+      return res;
+    });
+  };
+})();
+</script>
+
+
+
+
+
+</body>
+</html>

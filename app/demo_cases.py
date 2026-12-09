@@ -1,0 +1,100 @@
+"""體驗模式的預寫案例：模擬「生成案例」的 AI 會回傳的 JSON。全部是虛構的合成資料。
+
+案例仍會經過 case_generator 的檢查、補齊角色與生命徵象，和正式流程一樣。
+"""
+
+CASES = [
+    {
+        "topic": "腹痛/肚子痛",
+        "patient": {
+            "patient_name": "林美華", "age": 58, "gender": "female", "medical_record_number": "DEMO-0001",
+            "height_cm": 158, "weight_kg": 62, "marital_status": "已婚", "main_language": "國語、臺語",
+            "occupation": "退休國小老師", "past_medical_history": "高血脂，規則服藥",
+            "allergies": "無已知過敏", "diagnosis": "疑似急性膽囊炎", "illnesses_name": "急性膽囊炎",
+            "Hospital_department": "一般外科病房", "Reason_for_admission": "右上腹痛觀察",
+            "para_language": "說話時常停下來喘氣，會用手按著右上腹，常說「唉唷」",
+            "personality": "個性溫和、講話客氣，但很怕痛，痛起來會變得焦慮，希望有人一直陪在旁邊。",
+        },
+        "family": {
+            "family_name": "陳志明", "gender": "male", "age": 60, "identities": "丈夫",
+            "occupation": "退休公務員", "decision_making_role": "主要決策者",
+            "personality": "做事仔細，會記下每一件事；太太痛的時候會很著急，一直想知道下一步。",
+        },
+        "doctor": {"doctor_name": "黃建宏", "gender": "male", "age": 45, "position": "主治醫師",
+                   "expertise": "擅長膽道與腹部急症，隸屬一般外科"},
+        "nurse": {"nurse_name": "張雅婷", "gender": "female", "age": 35, "position": "護理長",
+                  "expertise": "外科病房照護，隸屬護理部"},
+        "patient_answer": {
+            "chief_complaint": "右邊上面的肚子突然很痛", "pain_location": "右上腹",
+            "onset_and_course": "晚餐後一小時突然開始痛，到現在大約兩小時", "severity_1to10": 7,
+            "descriptors": "絞痛", "associated_symptoms": "噁心、冒冷汗",
+            "aggravating_factors": "深呼吸", "relieving_factors": "側躺",
+            "impact_on_life": "痛到沒辦法睡覺", "patient_request": "希望趕快止痛",
+            "family_request": "希望醫師快點來看", "current_status": "突然劇烈的右上腹痛，持續中",
+            "patient_expectation": "疼痛緩解", "family_expectation": "知道是什麼原因",
+            "presumed_cause": "晚餐吃了油炸食物",
+        },
+    },
+    {
+        "topic": "頭痛",
+        "patient": {
+            "patient_name": "王俊傑", "age": 34, "gender": "male", "medical_record_number": "DEMO-0002",
+            "height_cm": 176, "weight_kg": 73, "marital_status": "未婚", "main_language": "國語",
+            "occupation": "軟體工程師", "past_medical_history": "無", "allergies": "無已知過敏",
+            "diagnosis": "疑似偏頭痛發作", "illnesses_name": "偏頭痛",
+            "Hospital_department": "神經內科病房", "Reason_for_admission": "頭痛合併嘔吐觀察",
+            "para_language": "說話很小聲，怕光，會瞇著眼睛，回答很簡短",
+            "personality": "平常理性、講求效率，不喜歡麻煩別人；頭痛時不太想說話，會希望對方問重點。",
+        },
+        "family": {
+            "family_name": "王淑芬", "gender": "female", "age": 62, "identities": "母親",
+            "occupation": "家管", "decision_making_role": "協助決策",
+            "personality": "很疼兒子，看到兒子不舒服會一直問東問西，容易緊張，但願意配合醫護人員。",
+        },
+        "doctor": {"doctor_name": "李佩珊", "gender": "female", "age": 41, "position": "主治醫師",
+                   "expertise": "擅長頭痛與神經疾病，隸屬神經內科"},
+        "nurse": {"nurse_name": "陳冠宇", "gender": "male", "age": 30, "position": "護理師",
+                  "expertise": "神經內科病房照護，隸屬護理部"},
+        "patient_answer": {
+            "chief_complaint": "頭突然痛到想吐", "pain_location": "右側太陽穴",
+            "onset_and_course": "下午開會時突然開始，已經持續三小時", "severity_1to10": 8,
+            "descriptors": "抽痛", "associated_symptoms": "噁心、怕光",
+            "aggravating_factors": "看到亮光", "relieving_factors": "關燈休息",
+            "impact_on_life": "沒辦法工作也看不了手機", "patient_request": "想要安靜休息",
+            "family_request": "希望確定不是中風", "current_status": "突然加劇的單側頭痛",
+            "patient_expectation": "頭痛停下來", "family_expectation": "排除嚴重疾病",
+            "presumed_cause": "連續熬夜加班",
+        },
+    },
+    {
+        "topic": "關節痛",
+        "patient": {
+            "patient_name": "張國榮", "age": 72, "gender": "male", "medical_record_number": "DEMO-0003",
+            "height_cm": 168, "weight_kg": 70, "marital_status": "喪偶", "main_language": "臺語",
+            "occupation": "退休農夫", "past_medical_history": "痛風、高血壓",
+            "allergies": "無已知過敏", "diagnosis": "疑似痛風急性發作", "illnesses_name": "痛風",
+            "Hospital_department": "內科病房", "Reason_for_admission": "左膝紅腫疼痛",
+            "para_language": "講話大聲、夾雜臺語，常說「哎喲」「真正痛啦」",
+            "personality": "個性直爽、好面子，不太喜歡麻煩人，但痛起來會抱怨，希望趕快可以下床走路。",
+        },
+        "family": {
+            "family_name": "張惠玲", "gender": "female", "age": 45, "identities": "女兒",
+            "occupation": "會計", "decision_making_role": "主要照顧者",
+            "personality": "工作很忙，請假來照顧爸爸，講話有條理，希望醫護人員說明清楚、給明確時間。",
+        },
+        "doctor": {"doctor_name": "吳承恩", "gender": "male", "age": 50, "position": "主治醫師",
+                   "expertise": "擅長風濕免疫疾病，隸屬內科部"},
+        "nurse": {"nurse_name": "林雅筑", "gender": "female", "age": 28, "position": "護理師",
+                  "expertise": "內科病房照護，隸屬護理部"},
+        "patient_answer": {
+            "chief_complaint": "左膝蓋突然又紅又腫很痛", "pain_location": "左膝",
+            "onset_and_course": "半夜突然痛醒，到現在大約五小時", "severity_1to10": 9,
+            "descriptors": "灼熱痛", "associated_symptoms": "紅腫、發熱",
+            "aggravating_factors": "走路", "relieving_factors": "冰敷",
+            "impact_on_life": "沒辦法下床走路", "patient_request": "要強一點的止痛藥",
+            "family_request": "想知道多久會好", "current_status": "突然發作的左膝紅腫熱痛",
+            "patient_expectation": "可以走路回家", "family_expectation": "了解飲食要注意什麼",
+            "presumed_cause": "前一晚吃了很多海鮮",
+        },
+    },
+]

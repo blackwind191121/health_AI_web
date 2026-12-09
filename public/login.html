@@ -1,0 +1,105 @@
+<!DOCTYPE html> 
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>登入 - 醫言難盡</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>
+    .home-link{display:inline-flex; align-items:center; line-height:0; text-decoration:none}
+    .home-link:focus-visible{outline:2px solid #fff; outline-offset:4px}
+    * { box-sizing: border-box; }
+    html, body { width: 100%; max-width: 100vw; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+    img { max-width: 100%; height: auto; display: block; }
+    :root{ --nav-h:70px; }
+    .navbar{ position: fixed; inset: 0 0 auto 0; z-index: 1000; width: 100%; }
+    .navbar-inner{
+      width: min(1100px, calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right)));
+      margin: 0 auto;
+      display: flex; align-items: center; gap: clamp(6px, 2vw, 16px);
+      padding: clamp(8px, 2.2vw, 12px)
+               calc(clamp(16px, 4vw, 28px) + env(safe-area-inset-right))
+               clamp(8px, 2.2vw, 12px)
+               calc(clamp(16px, 4vw, 28px) + env(safe-area-inset-left));
+    }
+    .navbar-left, .navbar-right{ display:flex; align-items:center; min-width:0; }
+    .logo{ height: clamp(28px, 5vw, 40px); width:auto; flex:0 0 auto; }
+    .navbar-right{ margin-left:auto; gap: clamp(6px, 2vw, 10px); flex-wrap: nowrap; min-width: 0; }
+    .nav-link, .login-btn{
+      flex: 0 0 auto;
+      padding: clamp(6px, 1.8vw, 8px) clamp(10px, 2.6vw, 12px);
+      font-size: clamp(12px, 3.4vw, 14px);
+      border-radius: 10px; white-space: nowrap;
+    }
+    @media (max-width:360px){
+      .nav-link, .login-btn{ padding:6px 8px; font-size:12px; }
+      .navbar-inner{ gap:6px; }
+      .logo{ height:28px; }
+    }
+    .page{ min-height: calc(100vh - var(--nav-h)); display:grid; place-items:center; padding: clamp(16px, 4vw, 28px); }
+    .card{ width:min(1100px, 96vw); background:#fff; border-radius:18px; box-shadow: 0 10px 30px rgba(0,0,0,.08); padding: clamp(20px, 4vw, 36px); }
+    .login-box{ display:grid; grid-template-columns: 1.05fr 1fr; gap: clamp(16px, 3vw, 28px); align-items:center; }
+    @media (max-width:960px){ .login-box{ grid-template-columns:1fr; text-align:center; } }
+    .login-visual{ display:flex; align-items:center; justify-content:center; }
+    .login-visual img{ width: clamp(240px, 38vw, 420px); }
+    .login-content{ display:flex; flex-direction:column; align-items:center; gap:12px; }
+    .login-title{ margin:0; font-size: clamp(22px, 2.6vw, 28px); }
+    .login-desc{ margin:0; opacity:.9; }
+    .google-button{ display:inline-block; line-height:0; }
+    .google-button img{ width: clamp(220px, 36vw, 360px); }
+    #loginMsg{ margin-top:6px; font-size:14px; min-height:1.2em; }
+    .demo-login{ display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
+    .demo-btn{ padding:12px 22px; font-size:16px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <!-- 導覽列 -->
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <div class="navbar-left">
+      <a href="index.html" class="home-link" aria-label="回到首頁">
+        <img src="images/logo.png" alt="醫言難盡首頁" class="logo">
+      </a>
+      </div>
+      <div class="navbar-right">
+        <a class="nav-link" href="index.html">關於醫言難盡</a>
+        <button class="login-btn" onclick="location.href='login.html'">登入</button>
+      </div>
+    </div>
+  </nav>
+  <div style="height: var(--nav-h);"></div>
+
+  <!-- 登入內容 -->
+  <main class="page" aria-labelledby="loginTitle">
+    <section class="card">
+      <div class="login-box">
+        <div class="login-visual">
+          <img src="images/robot_login.png" alt="機器人吉祥物">
+        </div>
+        <div class="login-content">
+          <h1 id="loginTitle" class="login-title">登入系統</h1>
+          <p class="login-desc">使用 Google 登入以建立或連結您的訓練紀錄</p>
+          <a href="#" class="google-button" id="customGoogleBtn" aria-label="以 Google 登入">
+            <img src="images/google-login-button.png" alt="Google 登入按鈕">
+          </a>
+          <p id="loginMsg" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部 -->
+  <footer class="footer">
+    <p>Contact Us</p>
+    <p>執行管理辦公室：MEQA實驗室 </p>
+    <p>聯絡信箱：blackwind191121@gmail.com</p>
+    <p>地址：320桃園市中壢區中大路300號網路學習科技研究所</p>
+  </footer>
+
+  <!-- 登入流程：查無帳號就自動建立（多路由容錯 + 舊帳補齊 name/picture） -->
+<script src="js/login.js" defer></script>
+
+</body>
+</html>

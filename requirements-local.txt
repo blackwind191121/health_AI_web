@@ -1,0 +1,6 @@
+# 在自己的電腦跑模型才需要（NVIDIA 顯示卡）。約 2 GB
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
+transformers==5.27.0
+accelerate==1.16.0
+bitsandbytes==0.50.2

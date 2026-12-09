@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>一鍵生成教案</title>
+
+  <!-- Security-related meta (note: meta CSP is weaker than server header; prefer setting CSP in server response headers) -->
+  <meta http-equiv="Content-Security-Policy"
+        content="
+          default-src 'self';
+          script-src 'self' 'unsafe-inline';
+          style-src 'self' 'unsafe-inline';
+          connect-src 'self';
+          img-src 'self' data:;
+          font-src 'self' data:;
+          frame-ancestors 'none';
+          base-uri 'self';
+          form-action 'self';
+        ">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=()">
+
+  <!-- Keep existing CSS reference (we didn't add new files) -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Inline styles retained (modified only structurally) -->
+  <style>
+    .home-link{display:inline-flex; align-items:center; line-height:0; text-decoration:none}
+    .home-link:focus-visible{outline:2px solid #fff; outline-offset:4px}
+    :root{
+      --bg:#bae2e2; --brand:#005ca9; --brand-acc:#18c9c9; --text:#0f172a; --muted:#475569;
+      --panel:#fff; --footer:#e6edd9; --nav-h:70px; --radius:14px; --shadow:0 8px 30px rgba(0,0,0,.08);
+    }
+    html,body{height:100%}
+    body{margin:0;padding:0;font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Heiti TC",Arial,"Microsoft JhengHei",sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+    .wrapper{min-height:100%;display:flex;flex-direction:column}
+    .navbar{position:fixed;inset:0 0 auto 0;width:100%;background:linear-gradient(to bottom,rgba(255,255,255,.75),rgba(255,255,255,.65)),var(--brand);background-blend-mode:overlay;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;box-sizing:border-box;z-index:1000;backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.35)}
+    .logo{height:40px;display:block}
+    .navbar{padding:0!important}
+    .navbar-inner{width:min(1100px,100%);margin:0 auto;padding:clamp(10px,2.5vw,14px) clamp(18px,4vw,32px);padding-left:calc(clamp(18px,4vw,32px) + env(safe-area-inset-left));padding-right:calc(clamp(18px,4vw,32px) + env(safe-area-inset-right));display:flex;align-items:center;justify-content:flex-start;gap:16px;box-sizing:border-box}
+    .navbar-left{display:flex;align-items:center;gap:12px;min-width:0}
+    .navbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+    .nav-link,.login-btn{color:#fff;background-color:transparent;border:2px solid #fff;padding:8px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:transform .12s ease,background-color .2s ease,color .2s ease,border-color .2s ease;white-space:nowrap;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center}
+    .nav-link:hover,.login-btn:hover{background-color:var(--brand-acc);color:var(--brand);border-color:var(--brand-acc)}
+    .nav-link:active,.login-btn:active{transform:scale(.98)}
+    .main-content{flex:1;padding:calc(var(--nav-h) + 32px) 16px 50px;display:grid;place-items:center}
+    .panel{width:min(960px,100%);background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(18px,3vw,28px);border:1px solid rgba(0,0,0,.06)}
+    .panel h1{margin:0 0 12px;font-size:clamp(22px,3.6vw,34px);line-height:1.25;letter-spacing:.2px}
+    .panel p.lead{margin:0 0 18px;color:var(--muted);font-size:clamp(14px,2.5vw,16px)}
+    .cta-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin:8px 0 6px}
+    button.primary{font-size:clamp(16px,3.5vw,20px);padding:12px 26px;cursor:pointer;background-color:#4CAF50;color:#fff;border:none;border-radius:12px;font-weight:800;letter-spacing:.3px;transition:transform .12s ease,filter .2s ease,box-shadow .2s ease;box-shadow:0 6px 18px rgba(76,175,80,.25);touch-action:manipulation}
+    button.primary:hover{filter:brightness(1.03)}
+    button.primary:disabled{opacity:.6;cursor:not-allowed;filter:grayscale(10%)}
+    button.primary:active{transform:translateY(1px)}
+    .status{grid-column:1 / -1;margin-top:6px;font-size:clamp(14px,2.8vw,18px);color:#334155;background:#f1faf9;border:1px solid #b6f0e6;border-radius:10px;padding:10px 12px;word-break:break-word;white-space:pre-line}
+    .footer{background-color:var(--footer);text-align:center;padding:20px 16px;font-size:14px;border-top:1px solid rgba(0,0,0,.06)}
+    @media (max-width:900px){
+      .cta-row{grid-template-columns:1fr}
+      button.primary{width:100%}
+      nav.navbar{flex-direction:row!important;align-items:center!important}
+      .navbar-inner{padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+      .navbar-right{flex-wrap:nowrap;gap:8px;overflow-x:auto}
+      .navbar-right::-webkit-scrollbar{height:0}
+      .nav-link,.login-btn{flex:0 0 auto;width:auto!important;text-align:initial!important}
+    }
+    @media (max-width:380px){
+      .logo{height:32px}
+      .nav-link,.login-btn{padding:8px 10px;font-size:13px}
+    }
+    @media (prefers-reduced-motion:reduce){
+      .nav-link,.login-btn,button.primary{transition:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <!-- 導覽列 -->
+    <nav class="navbar" id="topNav">
+      <div class="navbar-inner">
+        <div class="navbar-left">
+          <a href="index.html" class="home-link" aria-label="回到首頁">
+            <img src="images/logo.png" alt="醫言難盡首頁" class="logo">
+          </a>
+        </div>
+        <div class="navbar-right">
+          <!-- inline onclick 移除，改由內嵌 JS 綁定事件 -->
+          <a class="nav-link" id="teacherBtn" href="teacher.html" hidden>教師端</a>
+          <button class="nav-link" id="aboutBtn" type="button">關於醫言難盡</button>
+          <button class="login-btn" id="logoutBtn" type="button">登出</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- 主內容 -->
+    <main class="main-content">
+      <section class="panel" aria-labelledby="title">
+        <h1 id="title">一鍵生成教案</h1>
+        <p class="lead">根據你的等級與身分，快速建立本次病房情境教學所需的 NPC 設定與素材。</p>
+
+        <div class="cta-row">
+          <button class="primary" id="genBtn" type="button">開始生成</button>
+          <div class="status" id="statusMessage" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 頁腳 -->
+    <footer class="footer">
+      <p>Contact Us</p>
+      <p>執行管理辦公室：MEQA實驗室</p>
+      <p>聯絡信箱：blackwind191121@gmail.com</p>
+      <p>地址：320桃園市中壢區中大路300號網路學習科技研究所</p>
+    </footer>
+  </div>
+
+<script>
+  // 立即清理 URL（若來源有 query/hash，移除，避免敏感資料殘留在位址列或歷史）
+  (function(){
+    try {
+      if (window.location.search || window.location.hash) {
+        history.replaceState(null, '', window.location.pathname);
+      }
+    } catch (e) { /* silent */ }
+  })();
+
+  const context = JSON.parse(sessionStorage.getItem('dialogueContext') || '{}');
+  console.log('Loaded dialogue context:', context);
+  /* ================== 安全強化的內嵌 JS（無 inline event handlers） ================== */
+(function(){
+  'use strict';
+
+  // 常數與 state
+  const API_PATH = '/api3001';
+  let API_ORIGIN = '';   // 會由 pickApiOrigin 決定
+  let apiReady;
+
+  // safe localStorage helpers（防私密模式或被禁用時拋錯）
+  function safeGetLocal(k){ try { return localStorage.getItem(k); } catch(_) { return null; } }
+  function safeSetLocal(k,v){ try { localStorage.setItem(k,v); } catch(_) {} }
+  function safeRemoveLocal(k){ try { localStorage.removeItem(k,k); } catch(_) {} }
+
+  // 驗證並取得 local API_BASE（只接受 http/https origin）
+  function getApiBaseOverride(){
+    try {
+      const val = safeGetLocal('API_BASE') || '';
+      if (!val) return '';
+      try {
+        const u = new URL(val, location.origin);
+        if (u.protocol === 'http:' || u.protocol === 'https:') {
+          return u.origin;
+        }
+      } catch (e) {
+        console.warn('[getApiBaseOverride] invalid API_BASE ignored:', val);
+      }
+      return '';
+    } catch(_) { return ''; }
+  }
+
+  function apiUrl(path){ return `${API_ORIGIN}${API_PATH}${path}`; }
+
+  // fetch with timeout & AbortController
+  async function fetchWithTimeout(url, opts = {}, timeoutMs = 60000){
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const t = setTimeout(() => controller.abort(new Error('timeout')), timeoutMs);
+    try {
+      const res = await fetch(url, {
+        cache: 'no-store',
+        mode:  'cors',
+        credentials: 'include', // 若後端使用 HttpOnly cookie，需包含
+        ...opts,
+        signal
+      });
+      return res;
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw new Error('AbortError: timeout');
+      throw err;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  // 自動偵測 API origin（保守嘗試順序）
+  async function pickApiOrigin(){ API_ORIGIN = ''; }
+
+  // navigation height refresh
+  function refreshNavHeight(){
+    const nav = document.getElementById('topNav');
+    if (!nav) return;
+    const h = nav.offsetHeight || 70;
+    document.documentElement.style.setProperty('--nav-h', h + 'px');
+  }
+  window.addEventListener('load', refreshNavHeight, { passive: true });
+  window.addEventListener('resize', () => { requestAnimationFrame(refreshNavHeight); }, { passive: true });
+
+  // UI status rendering (使用 textContent，避免 innerHTML)
+  let isGenerating = false;
+  function setGenerating(on){
+    isGenerating = !!on;
+    const who        = safeGetLocal('userName') || safeGetLocal('userEmail') || (safeGetLocal('userId') ? ('#' + safeGetLocal('userId')) : '');
+    const usersLevel = safeGetLocal('users_level');
+    const loginCount = safeGetLocal('loginCount');
+    const playCount  = safeGetLocal('playCount');
+    renderStatus({
+      who,
+      users_level: usersLevel ?? null,
+      login_count: loginCount ?? null,
+      play_count : playCount  ?? null
+    });
+  }
+
+  function renderStatus({ who, users_level, login_count, play_count }){
+    const status = document.getElementById('statusMessage');
+    const pieces = [];
+    if (who) pieces.push(`👤 已登入：${who}`);
+    if (users_level != null) pieces.push(`目前難度：${users_level}`);
+    if (login_count != null) pieces.push(`登入次數：${login_count}`);
+    if (play_count != null) pieces.push(`遊玩次數：${Math.max(0, Number(play_count) - 1)}`);
+
+    const prefix = isGenerating ? '⏳ 生成中，請稍等…｜' : '';
+    status.textContent = pieces.length ? (prefix + pieces.join('｜')) : (prefix || '尚未登入');
+  }
+
+  // 從 server 同步使用者計數（注意：請勿在回傳中包含敏感 PHI）
+  async function refreshCountsFromServer(){
+    const uid = safeGetLocal('userId');
+    if (!uid) return null;
+    try{
+      await apiReady;
+      const r = await fetchWithTimeout(apiUrl(`/auth/me`), { method:'GET' }, 12000);
+      const raw = await r.text();
+      if (r.status === 401) { location.replace('login.html'); return null; }
+      if (!r.ok) throw new Error(`HTTP ${r.status} ${raw.slice(0,120)}`);
+      const data = JSON.parse(raw);
+      const u = data || {};
+      if (u.users_level != null) safeSetLocal('users_level', String(u.users_level));
+      if (u.login_count != null) safeSetLocal('loginCount', String(u.login_count));
+      if (u.play_count  != null) safeSetLocal('playCount',  String(u.play_count));
+      const teacherBtn = document.getElementById('teacherBtn');
+      if (teacherBtn) teacherBtn.hidden = u.isTeacher !== true;
+      return { users_level: u.users_level, login_count: u.login_count, play_count: u.play_count };
+    } catch(err){
+      console.warn('[counts] refresh failed:', err);
+      return null;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    bindUI();
+    apiReady = pickApiOrigin();
+
+    const userId     = safeGetLocal('userId');
+    const userEmail  = safeGetLocal('userEmail');
+    const userName   = safeGetLocal('userName');
+    const who        = userName || userEmail || (userId ? ('#' + userId) : '');
+    const usersLevel = safeGetLocal('users_level');
+    const loginCount = safeGetLocal('loginCount');
+    const playCount  = safeGetLocal('playCount');
+    renderStatus({ who, users_level: usersLevel ?? null, login_count: loginCount ?? null, play_count: playCount ?? null });
+
+    const newer = await refreshCountsFromServer();
+    if (newer){ renderStatus({ who, users_level: newer.users_level, login_count: newer.login_count, play_count: newer.play_count }); }
+  });
+
+  // 前置檢查（每日生成次數由後端判斷，用完會回 429）
+  async function precheckQuotaBeforeGenerate() {
+    const status = document.getElementById('statusMessage');
+    const uid = safeGetLocal('userId');
+    if (!uid) return { ok:true, reason: null, login_count: null, play_count: null };
+
+    let latest = await refreshCountsFromServer();
+    let loginCount = latest?.login_count ?? parseInt(safeGetLocal('loginCount') || '0', 10);
+    let playCount  = latest?.play_count  ?? parseInt(safeGetLocal('playCount')  || '0', 10);
+
+    loginCount = Number.isFinite(loginCount) ? loginCount : 0;
+    playCount  = Number.isFinite(playCount)  ? playCount  : 0;
+
+    if (loginCount > 4){ status.textContent = '🔒 本網頁目前僅供實驗，尚未全平台全方測驗，請等待發表。'; return { ok:false, reason:'login', login_count: loginCount, play_count: playCount }; }
+    return { ok:true, reason: null, login_count: loginCount, play_count: playCount };
+  }
+
+  function makeIdemKey(){
+    try { if (crypto?.randomUUID) return crypto.randomUUID(); } catch(_) {}
+    return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  function friendlyError(text, statusCode){
+    try{
+      const j = JSON.parse(text);
+      if (j?.code === 'EAI_AGAIN') {
+        return 'Azure 名稱解析暫時失敗（EAI_AGAIN）。請確認網路或稍後重試。';
+      }
+      return j?.error || text;
+    } catch(_){
+      if (/AbortError|timeout/i.test(text)) return '與伺服器連線逾時，請稍後重試（可能是生成中排隊或網路延遲）。';
+      if (/Failed to fetch/i.test(text)) return '無法連線到伺服器，請確認 3001 服務是否啟動（或檢查 CORS/Proxy）。';
+      return `HTTP ${statusCode}｜${String(text).slice(0,200)}`;
+    }
+  }
+
+  const PLAY_INC_COOLDOWN_MS = 5000;
+  let lastPlayIncAt = 0;
+  let playIncInFlight = false;
+
+  async function incrementPlayOnce() { return {ok:true}; }
+
+  // 生成主流程（保留 retry / 202 queue 處理）
+  async function generateNPC() {
+    const btn = document.getElementById('genBtn');
+    const status = document.getElementById('statusMessage');
+
+    const pre = await precheckQuotaBeforeGenerate();
+    if (!pre.ok) { try { btn.disabled = true; setTimeout(()=>btn.disabled=false, 3000); } catch(_){} return; }
+
+    const userId     = safeGetLocal('userId');
+    const userEmail  = safeGetLocal('userEmail');
+    const usersLevel = safeGetLocal('users_level');
+
+    if (!userId && !userEmail) { status.textContent = '❌ 未登入，請先登入再試一次。'; return; }
+
+    btn.disabled = true;
+    btn.innerText = '生成中…';
+    setGenerating(true);
+
+    const inc = await incrementPlayOnce();
+    if (!inc.ok) {
+      status.textContent = (document.getElementById('statusMessage').textContent || '⏳ 生成中，請稍等…') + '\n' + (inc.error || '');
+    } else {
+      const who = safeGetLocal('userName') || safeGetLocal('userEmail') || ('#'+userId);
+      const newer = await refreshCountsFromServer();
+      renderStatus({
+        who,
+        users_level: newer?.users_level ?? safeGetLocal('users_level'),
+        login_count: newer?.login_count ?? safeGetLocal('loginCount'),
+        play_count : newer?.play_count  ?? safeGetLocal('playCount')
+      });
+    }
+
+    const idem = makeIdemKey();
+
+    async function fire(attempt = 1, maxAttempts = 6) {
+      await apiReady;
+      const payload = { prompt: { user: '請幫我生成完整 NPC 教案' }, idempotency_key: idem };
+      if (userId) payload.user_id = Number(userId); else payload.email = userEmail || undefined;
+      if (usersLevel) payload.users_level = Number(usersLevel);
+
+      try {
+        console.debug(`[generateNPC.fire] attempt ${attempt}/${maxAttempts}`);
+        const res = await fetchWithTimeout(apiUrl('/generate-json-only'), {
+          method : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body   : JSON.stringify(payload),
+          cache  : 'no-store'
+        }, 60000);
+
+        const text = await res.text();
+
+        if (res.status === 202) {
+          setGenerating(true);
+          const nextAttempt = attempt + 1;
+          if (nextAttempt > maxAttempts) throw new Error('生成等待超過次數上限，請稍後重試。');
+          const wait = 1200 * attempt;
+          await new Promise(r => setTimeout(r, wait));
+          return fire(nextAttempt, maxAttempts);
+        }
+
+        if (!res.ok) throw new Error(friendlyError(text, res.status));
+
+        let data; try { data = JSON.parse(text); } catch(e){ throw new Error('回應不是合法 JSON：' + e.message); }
+
+        // 請勿在前端長期儲存 PHI；若回傳含 PHI，請後端處理後再回傳最小化資料
+        try {
+          sessionStorage.removeItem('fullCase_json');
+          sessionStorage.removeItem('fullCase_obj');
+          sessionStorage.removeItem('npc_meta');
+          sessionStorage.removeItem('db_payload');
+        } catch(_) {}
+
+        if (data?.user_id != null) safeSetLocal('userId', String(data.user_id));
+        if (data?.users_level_used_for_generation != null)
+          safeSetLocal('users_level', String(data.users_level_used_for_generation));
+
+        const pid = data?.data?.patient?.ID || '(無)';
+        const did = data?.data?.doctor?.Doctor_ID || '(無)';
+        document.getElementById('statusMessage').textContent =
+          '案例已準備完成，即將前往訓練…';
+
+        const uid = safeGetLocal('userId') || '';
+        const email = safeGetLocal('userEmail') || '';
+        const name = safeGetLocal('userName') || '';
+        const users_level_val = safeGetLocal('users_level') || '';
+        const loginCount = safeGetLocal('loginCount') || '';
+        const playCount = safeGetLocal('playCount') || '';
+        const picture = safeGetLocal('userAvatar') || '';
+
+        const levelTimes = safeGetLocal('levelTimes') || safeGetLocal('level_times') || '';
+
+        // 將必要資訊暫存在 sessionStorage，不經 URL 傳遞
+sessionStorage.setItem('dialogueContext', JSON.stringify({
+  userId: uid,
+  users_level: users_level_val,
+  level_times: levelTimes,
+  // 僅保留必要的資料，不含 email / name / picture 等個資
+}));
+
+// 使用 location.replace 以避免將目前頁面（可能含敏感資料的上一頁）留在瀏覽器歷史
+setTimeout(() => {
+  location.replace('dialogue.html');
+}, 700);
+
+      } catch (err) {
+        console.error('[generateNPC.fire] error', err);
+        const msg = (err && err.message) || String(err);
+        if (/abort|timeout|AbortError/i.test(msg) && attempt < maxAttempts) {
+          const wait = 1500 * attempt;
+          await new Promise(r => setTimeout(r, wait));
+          return fire(attempt + 1, maxAttempts);
+        }
+        throw err;
+      }
+    }
+
+    try { await fire(); }
+    catch(err){
+      console.error('❌ 發生錯誤：', err);
+      document.getElementById('statusMessage').textContent = '❌ ' + (err?.message || String(err));
+    }
+    finally {
+      btn.disabled = false;
+      btn.innerText = '開始生成';
+      isGenerating = false; // 不重畫狀態列，否則剛顯示的結果或錯誤會被蓋掉
+    }
+  }
+
+  // logout：嘗試呼叫後端登出端點，並清理已知 sensitive keys
+  async function logoutAndRedirect(){
+    try {
+      await apiReady;
+      const response = await fetchWithTimeout(apiUrl('/auth/logout'), {method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'}, 5000);
+      if (!response.ok && response.status !== 401) throw new Error('登出未完成，請再試一次');
+      sessionStorage.clear();
+      ['userId','userEmail','userName','userAvatar','users_level','loginCount','playCount','API_BASE','levelTimes','level_times'].forEach(safeRemoveLocal);
+      location.replace('login.html');
+    } catch (e) { document.getElementById('statusMessage').textContent='無法確認登出，請檢查連線後重試。'; }
+  }
+
+  // 綁定 UI（取代原本 inline onclick）
+  function bindUI(){
+    const genBtn = document.getElementById('genBtn');
+    if (genBtn) genBtn.addEventListener('click', generateNPC, { passive: true });
+
+    const aboutBtn = document.getElementById('aboutBtn');
+    if (aboutBtn) aboutBtn.addEventListener('click', () => { 
+      // 使用 replace，以避免把當前頁面留在歷史紀錄
+      location.replace('index.html'); 
+    }, { passive: true });
+
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) logoutBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      logoutAndRedirect();
+    }, { passive: true });
+
+
+  }
+
+  // 暴露少量 API，供測試或後續整合使用（避免暴露敏感內部實現）
+  window.__AI_ATMOSPHERE = {
+    pickApiOrigin,
+    logoutAndRedirect
+  };
+
+})(); /* end IIFE */
+</script>
+
+</body>
+</html>

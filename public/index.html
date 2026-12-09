@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>首頁</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* ===== 不動你的顏色與圖片資源，只調整排版/響應式 ===== */
+
+    /* 避免 flex/grid 子元素溢出造成重疊 */
+    .homepage-content, .title-group, .navbar-right, .difficulty-container, .what-container { min-width: 0; }
+
+    /* ===== Nav：置中容器 + 左右內距（不動顏色） ===== */
+    .navbar{ width:100%; }
+    .navbar-inner{
+      width: min(1100px, 100%);
+      margin: 0 auto;
+      padding: clamp(8px, 2vw, 12px) clamp(12px, 3vw, 16px); /* 左右留白 */
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-sizing: border-box;
+    }
+    .navbar-left, .navbar-right{
+      display:flex; align-items:center; gap: 10px; min-width:0;
+    }
+
+    /* ===== Hero：全尺寸都維持左右並排 ===== */
+    .homepage { padding: clamp(16px, 5vw, 40px) 16px; }
+    .homepage-content{
+      display: grid;
+      grid-template-columns: minmax(0,1fr) minmax(0,1fr); /* 手機也維持兩欄 */
+      column-gap: clamp(12px, 4vw, 28px);
+      align-items: center;
+      justify-items: center;
+    }
+
+    .title-group{
+      display: flex;
+      align-items: baseline;
+      gap: .5rem;
+      flex-wrap: wrap;       /* 窄螢幕時自動換行，避免疊字 */
+    }
+    .homepage-title{
+      margin: 0;
+      line-height: 1.15;
+      white-space: nowrap;
+      word-break: keep-all;
+      font-size: clamp(24px, 7vw, 56px);
+    }
+    .homepage-subtitle{
+      margin: 0;
+      line-height: 1.2;
+      white-space: nowrap;
+      word-break: keep-all;
+      font-size: clamp(14px, 4.6vw, 30px);
+    }
+    .homepage-tagline{ margin: 8px 0 16px; font-size: clamp(13px, 3vw, 18px); }
+
+    .homepage-image{ width: 100%; display:flex; justify-content:center; }
+    .homepage-image img{
+      width: 46vw;                  /* 手機保持約半版寬 */
+      max-width: 520px;             /* 桌機上限 */
+      max-height: 65vh;             /* 高度保護，避免過高 */
+      height: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .navbar-right{ display:flex; flex-wrap: wrap; gap: 10px; } /* 不擠壓 */
+
+    /* ===== 第二區塊：圖片與文字同份量且置中（依你前一版要求） ===== */
+    .section-what{ padding: clamp(20px, 5vw, 40px) 16px; }
+    .what-container{
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(12px, 3vw, 28px);
+      align-items: center;
+      justify-items: center;
+      width: min(1100px, 100%);
+      margin: 0 auto;
+      text-align: center;
+    }
+    .robot-img{ width: clamp(200px, 28vw, 360px); height:auto; display:block; }
+
+    /* ★ 只調整第二個區塊的文字大小（放大） */
+    .what-text h2{
+      margin: 0 0 .5rem;
+      font-size: clamp(26px, 5.8vw, 44px);
+      line-height: 1.2;
+    }
+    .what-text p{
+      margin: .25rem 0;
+      font-size: clamp(16px, 3.0vw, 24px);
+      line-height: 1.6;
+    }
+
+    /* ===== 介紹區（保持原三欄；小螢幕改單欄置中） ===== */
+    .section-difficulty{ padding: clamp(20px, 5vw, 40px) 16px; }
+    .section-title{
+      width: min(1100px, 100%); margin: 0 auto 12px; text-align:center;
+      font-size: clamp(20px, 3.6vw, 28px);
+    }
+    .difficulty-container{
+      display: grid;
+      grid-template-columns: 1fr 260px 1fr;
+      gap: 16px;
+      align-items: center;
+      justify-items: center;
+      width: min(1100px, 100%);
+      margin: 0 auto;
+    }
+    .info-card{ width: 100%; max-width: 560px; }
+    .icon-title{ display:flex; align-items:center; gap:10px; margin-bottom:8px }
+    .card-icon{ width:32px; height:32px; object-fit:contain }
+    .card-title{ margin:0; font-size: clamp(16px, 3vw, 22px) }
+    .mascot-center{ display:flex; justify-content:center; align-items:center; width:100%; }
+    .mascot-center img{ width: clamp(220px, 26vw, 360px); height:auto; display:block; }
+
+    /* ===== 手機微調（仍維持 hero 兩欄） ===== */
+    @media (max-width: 768px){
+      .homepage-image img{ width: 48vw; max-height: 55vh; }
+      .difficulty-container{ grid-template-columns: 1fr; }
+      .what-container{ grid-template-columns: 1fr; } /* 第二區塊手機單欄置中 */
+      .robot-img{ width: clamp(180px, 50vw, 320px); }
+      .mascot-center img{ width: clamp(260px, 60vw, 380px); }
+    }
+
+    /* 很窄的螢幕：再收一點字級，確保不重疊 */
+    @media (max-width: 400px){
+      .title-group{ gap: .35rem; }
+      .homepage-title{ font-size: clamp(20px, 9.8vw, 34px); }
+      .homepage-subtitle{ font-size: clamp(12px, 6.6vw, 20px); }
+      .homepage-image img{ width: 50vw; }
+    }
+
+    /* 更好看的換行（支援才會套用） */
+    @supports (text-wrap: balance){
+      .title-group{ text-wrap: balance; }
+      .what-text{ text-wrap: balance; }
+    }
+    /* ① 卡片/第二區塊：文字一律靠左 */
+.what-container { text-align: initial; }           /* 取消父層置中 */
+.what-text, .what-text h2, .what-text p { text-align: left; }
+.info-card, .info-card p, .info-card h3 { text-align: left; }
+
+/* ② 導覽列：加大左右內距，不要貼右邊 */
+.navbar { width: 100%; }
+.navbar-inner{
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: clamp(10px, 2.5vw, 14px) clamp(18px, 4vw, 32px); /* ↑左右內距拉大 */
+  display: flex; align-items: center; justify-content: flex-start; gap: 16px;
+  box-sizing: border-box;
+}
+.navbar-left{ display:flex; align-items:center; gap:10px; }
+.navbar-right{
+  margin-left: auto;                 /* 讓右側靠右，但不貼邊（有 padding 保護） */
+  display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; min-width: 0;
+}
+
+/* ③ 各瀏覽器/手機都維持「橫向按鈕」；禁用滿版直條 */
+.nav-link, .login-btn{
+  display: inline-flex !important;
+  width: auto !important;            /* 關掉某些樣式表把它變 100% 的規則 */
+  padding: 8px 12px;
+  white-space: nowrap;
+  align-items: center; justify-content: center;
+  border-radius: 10px;               /* 保留你的視覺 */
+}
+@media (max-width: 640px){
+  .navbar-inner{ padding-left: 16px; padding-right: 16px; } /* 手機也留邊 */
+  .navbar-right{ flex-wrap: nowrap; gap: 8px; overflow-x: auto; }
+  .navbar-right::-webkit-scrollbar{ height: 0; }             /* 橫向捲動不占位 */
+  .nav-link, .login-btn{ flex: 0 0 auto; }                   /* 仍為橫向一顆顆 */
+}
+
+  </style>
+</head>
+<body>
+  <!-- 導覽列：顏色完全沿用 css/style.css，不在這裡覆蓋 -->
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <div class="navbar-left">
+        <img src="images/logo.png" alt="Logo" class="logo">
+      </div>
+      <div class="navbar-right">
+        <a class="nav-link" href="#howto">關於醫言難盡</a>
+        <button class="login-btn" onclick="location.href='/login.html'">登入</button>
+      </div>
+    </div>
+  </nav>
+  <div style="height: 70px;"></div>
+
+  <!-- Hero（手機也左右並排） -->
+  <section class="homepage">
+    <div class="homepage-content">
+      <div class="homepage-text">
+        <div class="title-group">
+          <h1 class="homepage-title">醫言難盡</h1>
+          <h2 class="homepage-subtitle">CareLink</h2>
+        </div>
+        <p class="homepage-tagline">Simulate. Speak. Support.</p>
+        <div class="homepage-buttons">
+          <a href="login.html" class="homepage-button primary">開始訓練</a>
+          <a href="#about-us" class="homepage-button secondary">了解我們</a>
+        </div>
+      </div>
+      <div class="homepage-image">
+        <img src="images/DOCTOR_1.png" alt="Doctor Illustration">
+      </div>
+    </div>
+  </section>
+
+  <!-- 第二區塊 -->
+  <section class="section-what" id="about-us">
+    <div class="what-container">
+      <img src="images/mascot_hi.png" alt="CareLink 機器人" class="robot-img" />
+      <div class="what-text">
+        <h2>什麼是醫言難盞？</h2>
+        <p>利用科技學習溝通技巧</p>
+        <p>利用科技模擬真實互動</p>
+        <p>利用科技提早適應職場</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 介紹區 -->
+  <section class="section-difficulty" id="howto">
+    <h2 class="section-title">什麼是醫言難盡？</h2>
+    <div class="difficulty-container">
+      <div class="info-card left-card">
+        <div class="icon-title">
+          <img src="images/logo.png" alt="icon" class="card-icon">
+          <h3 class="card-title">現在困境</h3>
+        </div>
+        <p>
+          根據Thompson H Forbes III（2022）的研究，<br>
+          新進護理師在與病患溝通時，常感到
+          <span class="highlight-red">難堪不安、自信心低落</span>，
+          且教育訓練中缺乏
+          <span class="highlight-red">壓情境的高強度語言的練習</span>，
+          導致在臨床上學習溝通技巧充滿挑戰。
+        </p>
+        <p>為了幫助對的問題，我們開發了一套系統來面對這份困境！</p>
+      </div>
+
+      <div class="mascot-center">
+        <img src="images/mascot_question.png" alt="mascot">
+      </div>
+
+      <div class="info-card right-card">
+        <div class="icon-title">
+          <img src="images/icon_AI.png" alt="icon" class="card-icon">
+          <h3 class="card-title">系統介紹</h3>
+        </div>
+        <p>
+          醫言難盞是結合 AI 與模擬教學的互動式溝通訓練系統，專為臨床與照護場域設計。
+          平台支援情境模擬、語音、文字互動與助理協助，協助使用者掌握臨床溝通的節奏、策略與應變技巧。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>Contact Us</p>
+    <p>執行管理辦公室：MEQA實驗室 </p>
+    <p>聯絡信箱：blackwind191121@gmail.com</p>
+    <p>地址：320桃園市中壢區中大路300號網路學習科技研究所</p>
+  </footer>
+</body>
+</html>
+

@@ -1,0 +1,924 @@
+/* ============== dialogue.css（整合最終版｜輸入框置中＋NPC齊底＋病人放大） ============== */
+@charset "UTF-8";
+
+/* ========================
+   全域變數
+   ======================== */
+:root{
+  --nav-h: 70px;
+  --brand: #005ca9;
+  --brand-acc: #18c9c9;
+
+  --icon-btn-size: clamp(72px, 10vw, 112px);
+  --speech-h: clamp(64px, 10vh, 96px);
+
+  --bubble-maxw: 34ch;
+
+  /* 背景圖長寬比（JS 會在 img 載入後覆寫） */
+  --bg-ar: 16/9;
+
+  /* 角色站位（% = 舞台寬度的 X 軸，往中間收一點） */
+  --family-x : 22%;
+  --patient-x: 50%;
+  --doctor-x : 72%;
+  --nurse-x  : 84%;
+
+  /* 角色寬度比例（放大一級） */
+  --family-w : 30%;
+  --patient-w: 30%;
+  --doctor-w : 30%;
+  --nurse-w  : 30%;
+
+  /* lift 全部歸 0，腳剛好踩在底線 */
+  --family-lift : 0%;
+  --patient-lift: 0%;
+  --doctor-lift : 0%;
+  --nurse-lift  : 0%;
+
+  /* 縮放比例（由頁面 JS 設定） */
+  --page-scale: 1;
+}
+
+/* 多留一點底部空間，讓舞台整塊再縮小一些（JS 也會寫入） */
+.stage{ --vp-bottom: calc(var(--speech-h) + 24px); }
+
+*{ box-sizing:border-box; }
+
+html, body{
+  height: 100svh;            /* 以實際可視高度為準，避免手機瀏覽器工具列干擾 */
+  min-height: 100svh;
+  margin: 0;
+  padding: 0;
+}
+
+body{
+  font-family: "Noto Sans TC", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  background:#eaf6f7;
+  color:#0f172a;
+  /* 固定不讓整個 body 捲動（讓內部特定區塊捲動），避免向下捲動到看不到輸入列 */
+  overflow: hidden;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+img{
+  max-width:100%;
+  height:auto;
+  display:block;
+}
+
+/* 在輸入列底下加一塊遮罩，蓋掉多出來的背景殘圖 */
+/* 取消遮罩，避免輸入框下方出現大片留白 */
+body::after{
+  display: none !important;
+}
+
+
+/* 整個 app 容器（導覽列下方的可用區域） */
+#app-fit{
+  width: min(1280px, 100%);
+  margin: 0 auto;
+
+  /* 直接吃滿整個視窗高度，自己在裡面留出 navbar 的空間 */
+  height: 100svh;
+  min-height: 100svh;
+  padding-top: var(--nav-h);   /* ★ 把內容整個往下推一個導覽列的高度 */
+
+  position: relative;
+
+  /* 垂直排版：上方 HUD 固定高度，stage 吃剩餘空間 */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* 內部由可滾動區塊處理捲動 */
+}
+
+
+#app-fit .dialogue-container { min-height: 0; }
+
+/* ------------------ Navbar ------------------ */
+.navbar{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height: var(--nav-h);
+  z-index:1000;
+  padding:0;
+  background:linear-gradient(to bottom, rgba(255,255,255,.75), rgba(255,255,255,.65)), var(--brand);
+  background-blend-mode:overlay;
+  color:#fff;
+  border-bottom:1px solid rgba(255,255,255,.35);
+  backdrop-filter:blur(10px);
+  display:flex;
+  align-items:center;
+}
+
+.navbar-inner{
+  width:min(1100px,100%);
+  margin:0 auto;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  justify-content:flex-start;
+  height:100%;
+  padding:0 clamp(18px,4vw,32px);
+  padding-left:calc(clamp(18px,4vw,32px) + env(safe-area-inset-left));
+  padding-right:calc(clamp(18px,4vw,32px) + env(safe-area-inset-right));
+}
+
+.logo{
+  height:40px;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.4));
+}
+
+.navbar-right{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  overflow-x:auto;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+.navbar-right::-webkit-scrollbar{ display:none !important; }
+
+.navbar .nav-link,
+.navbar .login-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:8px 14px;
+  border-radius:10px;
+  border:2px solid #fff;
+  background:transparent;
+  color:#fff;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:
+    transform .12s ease,
+    background-color .2s ease,
+    color .2s ease,
+    border-color .2s ease;
+}
+.navbar .nav-link:hover,
+.navbar .login-btn:hover{
+  background:var(--brand-acc);
+  color:var(--brand);
+  border-color:var(--brand-acc);
+}
+.navbar .nav-link:active,
+.navbar .login-btn:active{
+  transform:scale(.98);
+}
+
+.nav-spacer{ display:none !important; }
+
+.footer{
+  display:none !important;
+}
+
+/* ------------------ HUD / 標題 + 舞台外框 ------------------ */
+.dialogue-container{
+  max-width:1080px;
+  width:100%;
+  margin:0 auto;
+  padding:16px;
+
+  flex: 1 1 0;
+  min-height: 0;
+
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+.hud-deadline{
+  font-size:12px;
+  color:#666;
+  display:inline-block;
+}
+
+.npc-name{
+  text-align:center;
+  font-size:clamp(20px, 2.2vw, 28px);
+  font-weight:800;
+  margin:4px 0 12px;
+}
+
+.hud{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin:10px 0 16px;
+}
+
+.hud-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 10px;
+  border-radius:999px;
+  font-weight:600;
+  background:#f1f5f9;
+  border:1px solid #e5e7eb;
+}
+.hud-badge.id{
+  background:#e6f7ff;
+  color:#005ca9;
+  border-color:#bfe3ff;
+}
+.hud-badge.timer{
+  background:#fff2e8;
+  color:#a34700;
+  border-color:#ffd2b3;
+}
+.hud-badge.level{
+  background:#e6fffb;
+  color:#006d75;
+  border-color:#b2f5ea;
+}
+
+.state-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 8px;
+  border-radius:999px;
+  border:1px solid #ffd2d2;
+  background:#fff5f5;
+  color:#b91c1c;
+  font-size:12px;
+  margin-left:8px;
+}
+.state-ok{
+  border-color:#b2f5ea;
+  background:#e6fffb;
+  color:#006d75;
+}
+
+/* ------------------ 舞台與角色（改版：NPC 跟隨背景圖比例） ------------------ */
+.stage {
+  position: relative;
+  width: 100%;
+
+  /* 高度跟著背景圖比例走（JS 會覆寫 --bg-ar） */
+  aspect-ratio: var(--bg-ar);
+  background: #eaf6f7;
+
+  /* 由背景圖高度控制 NPC 大小 */
+  --npc-scale: 1;
+
+  /* JS 會根據背景圖大小動態寫入 --npc-scale */
+  transform-origin: top center;
+  transform: scale(var(--page-scale, 1));
+  transition: transform .12s ease;
+
+  overflow: visible;
+}
+
+.stage .stage-bg,
+.npc-stack,
+.bubble-layer,
+#actionGroup {
+  position: absolute;
+  inset: 0;
+}
+
+.stage .stage-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* NPC 容器 */
+.npc-stack {
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* 讓 NPC 跟著背景縮放，但根據角色個別調整比例 */
+#imgPatient,
+#imgDoctor,
+#imgFamily,
+#imgNurse {
+  position: absolute;
+  bottom: 0;
+  width: auto;
+  height: auto;
+  transform-origin: 50% 100%;
+  display: block;
+  pointer-events: none;
+}
+
+#imgPatient {
+  left: var(--patient-x);
+  z-index: 19;
+  --npc-base-scale: 0.7;  /* 圖片已縮成原尺寸的一半，所以比例加倍；畫面大小不變 */
+  transform: translate(-50%, 0) scale(calc(var(--npc-scale) * var(--npc-base-scale)));
+}
+
+#imgFamily {
+  left: var(--family-x);
+  z-index: 17;
+  --npc-base-scale: 0.6;  /* 調整這裡，若還大可降至 0.5 */
+  transform: translate(-50%, 0) scale(calc(var(--npc-scale) * var(--npc-base-scale)));
+}
+
+#imgDoctor {
+  left: var(--doctor-x);
+  z-index: 18;
+  display: none;
+  --npc-base-scale: 0.6;  /* 視覺對齊病人身高 */
+  transform: translate(-50%, 0) scale(calc(var(--npc-scale) * var(--npc-base-scale)));
+}
+
+#imgNurse {
+  left: var(--nurse-x);
+  z-index: 16;
+  display: none;
+  --npc-base-scale: 0.6;  /* 最小角色，可微調 */
+  transform: translate(-50%, 0) scale(calc(var(--npc-scale) * var(--npc-base-scale)));
+}
+
+
+
+/* ------------------ 右側按鈕 ------------------ */
+#actionGroup{
+  display:grid;
+  gap:16px;
+  background:transparent;
+  margin:0;
+  align-content:center;
+  justify-items:end; /* 讓按鈕靠右垂直置中 */
+  padding-right:16px;
+}
+#btnOpenTips{
+  position:absolute;      /* 從網格中獨立出來 */
+  left:16px;              /* 貼齊舞台左邊一點點 */
+  top:50%;                /* 垂直置中 */
+  transform:translateY(-50%);
+}
+
+#actionGroup .action-button{
+  width:var(--icon-btn-size);
+  height:var(--icon-btn-size);
+  padding:0;
+  border:0;
+  background:transparent;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.action-button.icon-only>img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:block;
+}
+.action-button.icon-only:hover{ transform:scale(1.03); }
+.action-button:focus-visible{
+  outline:3px solid #18c9c9;
+  outline-offset:2px;
+  border-radius:20px;
+}
+
+/* ------------------ 下方輸入列（固定舞台外，置中） ------------------ */
+/*
+  .npc-speech 在 .stage 內，但為了讓輸入列「視覺上固定於視窗底部且維持原始大小」，我們：
+    - stage 被縮放 (scale = s)
+    - npc-speech 再 scale(1/s) 抵銷父層縮放，使輸入列大小與位置不受 stage 縮放影響
+    - bottom / width 全都除以 s，避免被 scale 影響
+*/
+.npc-speech{
+  position: fixed;  /* 永遠貼在視窗底，不佔據佈局高度 */
+  left:50% !important;
+  right:auto !important;
+
+  transform-origin: center bottom;
+  transform: translateX(-50%) scale(calc(1 / var(--page-scale, 1))) !important;
+
+  /* bottom 要除以 scale，才能在 parent 被縮放時仍貼齊視窗底 */
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) / var(--page-scale, 1)) !important;
+
+  /* 寬度也除以 scale，保持原始尺寸（min(960px,92%) 的語意） */
+  width: calc(min(960px, 92vw) / var(--page-scale, 1)) !important;
+
+  z-index:50;
+  margin:0 !important;
+  pointer-events: auto;
+}
+
+/* 內部元件仍照常 */
+.npc-speech .input-area{
+  display:flex;
+  gap:8px;
+  background:rgba(255,255,255,.9);
+  padding:10px;
+  border-radius:12px;
+  box-shadow:0 8px 20px rgba(0,0,0,.12);
+}
+.npc-speech input{
+  min-height:44px;
+  border-radius:10px;
+  border:1px solid #cbd5e1;
+  padding:8px 12px;
+  flex:1;
+}
+#sendBtn{
+  padding:10px 14px;
+  border-radius:10px;
+  border:0;
+  background:#0ea5e9;
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+}
+#sendBtn:hover{ background:#0284c7; }
+#micButton.mic-button{
+  padding:12px 18px;
+  font-size:22px;
+  border:0;
+  border-radius:50%;
+  background:#0ea5e9;
+  color:#fff;
+  cursor:pointer;
+}
+#micButton.mic-button:hover{ background:#0284c7; }
+#micButton.mic-button.listening{
+  box-shadow: 0 0 0 4px rgba(14,165,233,0.35);
+  opacity: 0.9;
+}
+
+/* ------------------ Modal 共用 ------------------ */
+.modal-backdrop{
+  position:fixed;
+  inset:var(--nav-h) 0 0 0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(15,23,42,.6);
+  z-index:900;
+  padding:20px;
+}
+.modal-backdrop.show{ display:flex; }
+.modal-card{
+  width:100%;
+  max-width:900px;
+  background:#fff;
+  border-radius:16px;
+  box-shadow:0 20px 60px rgba(0,0,0,.25);
+  padding:24px;
+  border:1px solid #e5e7eb;
+}
+.modal-title{
+  margin:0 0 10px;
+  font-size:20px;
+  font-weight:800;
+  color:#0f172a;
+}
+.modal-body{
+  color:#334155;
+  line-height:1.75;
+  white-space:pre-line;
+}
+.modal-actions{
+  display:flex;
+  gap:12px;
+  justify-content:flex-end;
+  margin-top:18px;
+}
+.btn-primary{
+  padding:10px 16px;
+  border-radius:10px;
+  border:1px solid #2563eb;
+  background:#2563eb;
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+}
+.btn-ghost{
+  padding:10px 12px;
+  border:none;
+  background:transparent;
+  color:#334155;
+  cursor:pointer;
+}
+
+/* 病歷卡 */
+.case-card{
+  width:min(1000px,96vw);
+  height:min(80vh, calc(100vh - var(--nav-h) - 40px));
+  background:#fff;
+  border-radius:16px;
+  box-shadow:0 20px 60px rgba(0,0,0,.25);
+  border:1px solid #e5e7eb;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+}
+.case-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:8px;
+}
+.case-body{
+  flex:1 1 auto;
+  min-height:0;
+  overflow:auto;
+}
+#caseIframe{
+  width:100%;
+  height:100%;
+  border:0;
+  background:#fff;
+  display:block;
+}
+
+/* 小提示 Toast */
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:18px;
+  transform:translateX(-50%);
+  background:#0ea5e9;
+  color:#fff;
+  padding:10px 14px;
+  border-radius:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,.2);
+  z-index:9999;
+  font-weight:700;
+}
+
+/* ------------------ 讓對話訊息區能獨立捲動（避免整頁捲動） ------------------ */
+/* 如果你的訊息列表使用 .messages、.chat-body、.dialogue-scroll 或 .chat-log 等常見 class，
+   這些規則會讓它們在視窗內可滾動，並保留輸入列可見。 */
+.messages,
+.chat-body,
+.dialogue-scroll,
+.chat-log{
+  max-height: calc(100svh - var(--nav-h) - var(--speech-h) - 120px); /* 120px 可根據 header/HUD 實際高度微調 */
+  overflow: auto;
+  min-height: 0;
+}
+
+/* ------------------ RWD ------------------ */
+@media (max-width: 1200px){
+  #actionGroup{
+    padding-right:calc(12px + env(safe-area-inset-right));
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px){
+  :root{
+    --nav-h: clamp(56px, 8vh, 68px);
+    --icon-btn-size: clamp(56px, 9vw, 84px);
+    --speech-h: clamp(72px, 12vh, 120px);
+
+  }
+
+  .stage{ --npc-max-h: 52vh; }
+
+  /* 手機時 npc-speech 也需要補償 scale，這邊保持寬度與底部參數 */
+  .npc-speech{
+    width: calc(92vw / var(--page-scale, 1));
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) / var(--page-scale, 1));
+  }
+}
+
+@media (max-width: 560px){
+  #actionGroup{
+    right:auto;
+    left:50%;
+    transform: translate(-50%, 0);
+    top:auto;
+    bottom: calc(var(--vp-bottom) + 8px);
+    display:grid;
+    grid-auto-flow:column;
+    grid-auto-rows:auto;
+    grid-auto-columns:var(--icon-btn-size);
+    gap:clamp(8px, 2vw, 14px);
+    background:rgba(255,255,255,.6);
+    backdrop-filter: blur(6px);
+    padding:6px 8px;
+    border-radius:12px;
+  }
+}
+
+@media (min-width: 1024px){
+  /* 右側預留空間，避免人物/泡泡撞到按鈕 */
+  .stage{ padding-right: calc(var(--icon-btn-size) + 24px); }
+}
+
+@media (min-width: 1600px){
+  :root{
+    --family-w : 35%;
+    --patient-w: 40%;
+    --doctor-w : 35%;
+    --nurse-w  : 35%;
+  }
+  .stage{ --npc-max-h: 100vh; }
+}
+
+/* ========================
+   對話泡泡
+   ======================== */
+.bubble{
+  position:absolute;
+  max-width:var(--bubble-maxw, 34ch);
+  background:#fff;
+  color:#0f172a;
+  padding:10px 12px;
+  border-radius:14px;
+  border:2px solid transparent;
+  box-shadow:0 8px 24px rgba(0,0,0,.16);
+  line-height:1.45;
+  font-weight:600;
+  pointer-events:none;
+  opacity:0;
+  transform:translate(-50%, -110%) scale(.98);
+  animation: bubble-enter .18s ease-out forwards;
+}
+.bubble::after{ display:none; }
+.bubble i.tail{
+  position:absolute;
+  width:16px;
+  height:16px;
+  bottom:-9px;
+  background:inherit;
+  border-bottom:inherit;
+  border-right:inherit;
+  box-shadow:4px 4px 12px rgba(0,0,0,.08);
+  left:var(--arrow-left, 50%);
+  transform:translateX(-50%) rotate(45deg);
+  display:block;
+}
+.bubble-patient{
+  --bubble-c:#06b6d4;
+  border-color:var(--bubble-c);
+  background:#ecfeff;
+  z-index:29;
+}
+.bubble-family {
+  --bubble-c:#f59e0b;
+  border-color:var(--bubble-c);
+  background:#fff7ed;
+  z-index:28;
+}
+.bubble-doctor {
+  --bubble-c:#2563eb;
+  border-color:var(--bubble-c);
+  background:#eef2ff;
+  z-index:27;
+}
+.bubble-nurse  {
+  --bubble-c:#10b981;
+  border-color:var(--bubble-c);
+  background:#ecfdf5;
+  z-index:26;
+}
+@keyframes bubble-enter{
+  from{
+    opacity:0;
+    transform:translate(-50%, -106%) scale(.98);
+  }
+  to{
+    opacity:1;
+    transform:translate(-50%, -100%) scale(1);
+  }
+}
+
+/* ------------------ 無障礙連結 & 隱藏標題/人名 ------------------ */
+.home-link{
+  display:inline-flex;
+  align-items:center;
+  line-height:0;
+  text-decoration:none;
+}
+.home-link:focus-visible{
+  outline:2px solid #fff;
+  outline-offset:4px;
+}
+
+/* 隱藏上方標題與泡泡裡的人名（但不影響倒數計時） */
+.npc-name { display: none !important; }
+.bubble .name { display: none !important; }
+
+/* （可選）確保文字不因為拿掉名字而多出間距 */
+.bubble .content { margin-top: 0 !important; }
+
+/* 強制隱藏頁面標題與泡泡人名（多重保險選擇器） */
+#titleName,
+.dialogue-container > h1,
+.dialogue-container > h1:has(#titleName){
+  display: none !important;
+}
+
+.bubble .name,
+.bubble .speaker,
+.bubble > .who{
+  display: none !important;
+}
+
+/* ========================
+   開場情境漫畫 & 提示漫畫 Modal 版面
+   ======================== */
+
+/* 讓漫畫的 modal-card 自己撐滿可用高度，內容可捲動 */
+#introModal .modal-card{
+  max-width: min(1040px, 96vw);
+  max-height: min(94vh, 860px);
+  display:flex;
+  flex-direction:column;
+  padding: clamp(12px, 2vw, 18px);
+}
+
+/* 內容區：置中圖片，必要時可以捲動 */
+#introModal .modal-body{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:auto;
+  padding:0;
+}
+
+/* 共用漫畫 viewer 版型（開場漫畫 + 提示漫畫） */
+.comic-viewer{
+  position:relative;
+  width:100%;
+  display:grid;
+  grid-template-rows:auto auto; /* 圖片 + 控制列 */
+  justify-items:center;
+  gap:10px;
+}
+
+/* 漫畫圖片：不變形，完整塞在視窗內 */
+.comic-viewer img{
+  display:block;
+  width:auto;
+  height:auto;
+  max-width: min(96vw, 980px);
+  /* 視窗高度 - 導覽列 - modal 內邊距/標題等，避免超出畫面 */
+  max-height: calc(100vh - var(--nav-h) - 180px);
+  object-fit:contain;
+  margin: 0 auto;
+}
+
+/* 右下角頁碼小貼紙 */
+.comic-pager{
+  position:absolute;
+  right:10px;
+  bottom:10px;
+  background:rgba(0,0,0,.55);
+  color:#fff;
+  font-weight:600;
+  padding:4px 8px;
+  border-radius:8px;
+}
+
+/* 上一頁 / 下一頁按鈕 */
+.comic-nav{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:96px;
+  height:40px;
+  padding:0 14px;
+  border:1px solid #cbd5e1;
+  border-radius:10px;
+  background:#fff;
+  box-shadow:0 4px 14px rgba(0,0,0,.08);
+  font-weight:600;
+  cursor:pointer;
+  user-select:none;
+}
+.comic-nav:hover{ background:#f8fafc; }
+
+@media (max-width: 640px){
+  #introModal .modal-card{
+    max-height: 96vh;
+  }
+  .comic-viewer img{
+    max-height: calc(100vh - var(--nav-h) - 140px);
+  }
+}
+/* === 強制讓上方 HUD / 倒數計時顯示 === */
+.hud{
+  display:flex !important;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin:10px 0 12px;
+}
+
+.hud-badge,
+.hud-deadline,
+#timerText,
+#timerDeadline{
+  display:inline-flex !important;
+}
+
+.hud-badge.timer{
+  background:#fff2e8;
+  color:#a34700;
+  border:1px solid #ffd2b3;
+}
+#examBanner{
+  display: none !important;
+}
+
+/* === 泡泡內容改進：自動換行、斷字、以及 doctor 預覽行數限制 === */
+.bubble .content {
+  /* 允許保留原始換行並自動換行長行文字 */
+  white-space: pre-wrap;       /* 保留換行，同時允許自動換行 */
+  word-break: break-word;      /* 在必要時斷字 */
+  overflow-wrap: anywhere;     /* 在極端長字串也能斷開 */
+  hyphens: auto;
+}
+
+/* 預設行數預覽（通用）：避免泡泡過高導致被視覺截斷。
+   你可以依角色微調（下面特別為醫師設 clamp） */
+.bubble .content.preview {
+  display: -webkit-box;
+  line-clamp: 6;               /* 標準屬性（供未來/其他瀏覽器使用） */
+  -webkit-line-clamp: 6;       /* 顯示 6 行為示例（可改為 3） */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 醫師泡泡：更嚴格的預覽（縮短顯示），由前端在 doctor 泡泡加上 .preview */
+.bubble-doctor .content {
+  /* 如果你想要醫師只顯示更少行數，把 6 改成 3 或 4 */
+  display: -webkit-box;
+  line-clamp: 6;               /* 標準屬性 */
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 若前端要顯示「檢視完整」按鈕，.bubble 預設 pointer-events: none;
+   按鈕必須能接收點擊，請讓按鈕本身 pointer-events:auto 並定位在泡泡內 */
+.bubble .view-full-btn {
+  pointer-events: auto;        /* 允許點擊 */
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(0,0,0,0.06);
+  color: #0f172a;
+  padding: 6px 8px;
+  font-size: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(0,0,0,0.06);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 若需要在泡泡內顯示可捲動的完整內容（例如在 expanded state） */
+.bubble.expanded .content {
+  display: block;
+  max-height: calc(1.45em * 18); /* example: 18 lines max,調整視需要 */
+  overflow: auto;
+  padding-right: 8px; /* 讓右側捲軸不蓋文字 */
+}
+
+/* 避免泡泡文字與外框緊貼，增加可讀性 */
+.bubble { padding: 12px 14px; }
+
+/* 小螢幕微調：減少行數預覽，避免泡泡過高 */
+@media (max-width: 640px) {
+  .bubble .content.preview,
+  .bubble-doctor .content {
+    line-clamp: 4;
+    -webkit-line-clamp: 4;
+  }
+}
+/* 祕密 JSON 小鈕：右下角懸浮，不受版面鎖定影響 */
+.dev-fab{
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: #0f172a;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: .45;
+  z-index: 850; /* 高於舞台與輸入區，低於 modal(900) 與 toast(9999) */
+}
+
+.dev-fab:hover{
+  opacity: .9;
+}

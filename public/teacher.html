@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>教師端｜醫言難盡</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/teacher.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="home-link" aria-label="回到首頁"><img src="images/logo.png" alt="醫言難盡首頁" class="logo"></a>
+      <div class="navbar-right">
+        <a class="nav-link" href="AI_atmosphere.html">學生端</a>
+        <button class="login-btn" id="logoutBtn" type="button">登出</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="t-main">
+    <header class="t-head">
+      <div>
+        <h1>教師端</h1>
+        <p class="t-sub" id="teacherName"></p>
+      </div>
+      <p class="t-msg" id="msg" role="status" aria-live="polite"></p>
+    </header>
+
+    <div class="t-tabs" role="tablist">
+      <button role="tab" data-tab="live" aria-selected="true">即時狀況</button>
+      <button role="tab" data-tab="course" aria-selected="false">本堂課程</button>
+      <button role="tab" data-tab="roster" aria-selected="false">學生名單</button>
+      <button role="tab" data-tab="records" aria-selected="false">練習紀錄</button>
+    </div>
+
+    <!-- 即時狀況 -->
+    <section class="t-panel" id="tab-live">
+      <div class="t-bar">
+        <div class="t-counts" id="liveCounts"></div>
+        <span class="t-hint" id="liveUpdated"></span>
+      </div>
+      <div class="t-grid" id="liveGrid"></div>
+    </section>
+
+    <!-- 本堂課程 -->
+    <section class="t-panel" id="tab-course" hidden>
+      <h2>學生這堂課會遇到的疼痛類型</h2>
+      <p class="t-hint">勾選多個時，學生每次生成案例會從中隨機抽一個。都不勾就是不限主題。只影響之後生成的案例。</p>
+      <div class="t-topics" id="topics"></div>
+      <div class="t-actions">
+        <button class="t-btn primary" id="saveCourse" type="button">儲存</button>
+        <button class="t-btn" id="clearCourse" type="button">全部取消</button>
+        <span class="t-hint" id="courseNow"></span>
+      </div>
+    </section>
+
+    <!-- 學生名單 -->
+    <section class="t-panel" id="tab-roster" hidden>
+      <div class="t-two">
+        <div>
+          <h2>我的學生 <span class="t-count" id="rosterCount"></span></h2>
+          <ul class="t-list" id="rosterList"></ul>
+        </div>
+        <div>
+          <h2>加入學生</h2>
+          <p class="t-hint">學生要先用 Google 登入過一次，才找得到。</p>
+          <input class="t-input" id="search" type="search" placeholder="輸入名字或 email 搜尋" autocomplete="off">
+          <ul class="t-list" id="searchList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 練習紀錄 -->
+    <section class="t-panel" id="tab-records" hidden>
+      <div class="t-records">
+        <aside class="t-col">
+          <h2>學生</h2>
+          <ul class="t-pick" id="pickStudent"></ul>
+        </aside>
+        <aside class="t-col">
+          <h2 id="roundsTitle">練習</h2>
+          <ul class="t-pick" id="pickRound"></ul>
+        </aside>
+        <article class="t-detail" id="detail">
+          <p class="t-empty">先選一位學生，再選一次練習。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/teacher.js"></script>
+</body>
+</html>

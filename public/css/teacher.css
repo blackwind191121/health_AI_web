@@ -1,0 +1,159 @@
+/* 教師端。導覽列沿用學生端的樣子。 */
+:root {
+  --bg: #eef5f5; --brand: #005ca9; --brand-acc: #18c9c9; --text: #0f172a; --muted: #5b6b7f;
+  --line: #dbe4ea; --panel: #fff; --radius: 12px;
+  --ok: #15803d; --ok-bg: #dcfce7; --bad: #b91c1c; --bad-bg: #fee2e2; --warn: #a16207; --warn-bg: #fef3c7;
+  --run: #0369a1; --run-bg: #e0f2fe;
+  --patient: #0e7490; --family: #9333ea; --nurse: #be185d; --doctor: #1d4ed8;
+}
+html, body { margin: 0; }
+body { font: 15px/1.6 system-ui, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: var(--text); background: var(--bg); }
+[hidden] { display: none !important; }
+
+.navbar { position: fixed; inset: 0 0 auto 0; height: auto; padding: 0 !important;
+  background: linear-gradient(to bottom, rgba(255,255,255,.75), rgba(255,255,255,.65)), var(--brand); background-blend-mode: overlay; }
+.navbar-inner { width: min(1200px, 100%); margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 16px; box-sizing: border-box; }
+.navbar-right { margin-left: auto; display: flex; gap: 10px; flex-direction: row; width: auto; margin-top: 0; }
+.home-link { line-height: 0; }
+.nav-link, .login-btn { width: auto !important; padding: 8px 14px; border-radius: 10px; }
+.nav-link:hover, .login-btn:hover { background: var(--brand-acc); color: var(--brand); border-color: var(--brand-acc); }
+
+.t-main { width: min(1200px, 100%); margin: 0 auto; padding: 96px 24px 48px; box-sizing: border-box; }
+.t-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.t-head h1 { margin: 0; font-size: 28px; }
+.t-sub { margin: 0; color: var(--muted); }
+.t-msg { margin: 0; color: var(--ok); font-size: 14px; min-height: 1.5em; }
+.t-msg.bad { color: var(--bad); }
+h2 { font-size: 18px; margin: 0 0 8px; }
+h3 { font-size: 16px; margin: 20px 0 8px; }
+.t-hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+.t-empty { color: var(--muted); padding: 16px; text-align: center; list-style: none; }
+.t-note { background: var(--warn-bg); color: var(--warn); padding: 10px 14px; border-radius: 10px; }
+
+.t-tabs { display: flex; gap: 4px; margin: 16px 0 0; border-bottom: 2px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.t-tabs button { border: 0; background: none; padding: 10px 18px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+.t-tabs button[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+.t-panel { background: var(--panel); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding: 20px; }
+
+.t-btn { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+.t-btn:hover { border-color: var(--brand); }
+.t-btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+.t-btn.small { padding: 4px 12px; font-size: 13px; }
+.t-input { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.t-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+.t-actions .t-hint { margin: 0; }
+
+/* 狀態標籤 */
+.t-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef2f6; color: var(--muted); white-space: nowrap; }
+.t-badge.practicing, .t-badge.generating { background: var(--run-bg); color: var(--run); }
+.t-badge.passed { background: var(--ok-bg); color: var(--ok); }
+.t-badge.failed { background: var(--bad-bg); color: var(--bad); }
+.t-badge.timeup { background: var(--warn-bg); color: var(--warn); }
+
+/* 即時狀況 */
+.t-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.t-counts { display: flex; gap: 8px; flex-wrap: wrap; }
+.t-chip { padding: 4px 12px; border-radius: 999px; background: #eef2f6; font-size: 13px; font-weight: 600; }
+.t-chip.practicing { background: var(--run-bg); color: var(--run); }
+.t-chip.online { background: var(--ok-bg); color: var(--ok); }
+.t-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.t-card { text-align: left; font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-left: 4px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.t-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+.t-card.practicing, .t-card.generating { border-left-color: var(--run); }
+.t-card.passed { border-left-color: var(--ok); }
+.t-card.failed { border-left-color: var(--bad); }
+.t-card.timeup { border-left-color: var(--warn); }
+.t-card-top { display: flex; align-items: center; gap: 10px; }
+.t-card-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.t-card-name small, .t-card-meta { color: var(--muted); font-size: 12px; margin: 0; }
+.t-card-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.t-card-case { margin: 0; font-size: 13px; font-weight: 600; }
+.t-timer { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--run); }
+.t-progress { height: 4px; background: #e5edf3; border-radius: 4px; overflow: hidden; }
+.t-progress i { display: block; height: 100%; background: var(--run); }
+.t-dot { width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; flex: none; }
+.t-dot.on { background: #22c55e; box-shadow: 0 0 0 3px #bbf7d0; }
+.t-recent { list-style: none; margin: 2px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--line); font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+.t-recent li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.t-recent b { color: var(--text); }
+.t-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; display: inline-grid; place-items: center; font-weight: 700; flex: none; }
+
+/* 本堂課程 */
+.t-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.t-topic { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.t-topic:has(input:checked) { border-color: var(--brand); background: #eaf3fb; font-weight: 600; }
+.t-topic input { width: 18px; height: 18px; }
+
+/* 學生名單 */
+.t-two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.t-count { color: var(--muted); font-size: 14px; font-weight: 400; }
+.t-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.t-list li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.t-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t-who small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.t-tag { font-size: 12px; color: var(--ok); white-space: nowrap; }
+.t-tag.muted { color: var(--muted); }
+
+/* 練習紀錄 */
+.t-records { display: grid; grid-template-columns: 170px 230px 1fr; gap: 16px; align-items: start; }
+.t-col { position: sticky; top: 90px; max-height: calc(100vh - 110px); overflow: auto; }
+.t-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.t-pick button { width: 100%; text-align: left; font: inherit; background: none; border: 1px solid transparent; border-radius: 8px; padding: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; color: inherit; }
+#pickStudent button { flex-direction: row; align-items: center; gap: 8px; }
+#pickStudent .t-avatar { width: 26px; height: 26px; font-size: 13px; }
+.t-pick button:hover { background: #f3f7fa; }
+.t-pick button.on { background: #eaf3fb; border-color: var(--brand); }
+.t-pick small { color: var(--muted); font-size: 12px; }
+.t-round-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.t-detail { min-width: 0; }
+.t-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.t-detail-head h2 { margin: 0 0 4px; }
+.t-detail-head .t-hint { margin: 0; }
+.t-detail-tools { display: flex; gap: 8px; align-items: center; }
+
+.t-exam blockquote { margin: 0 0 12px; padding: 10px 14px; background: #f6f8fa; border-left: 4px solid var(--doctor); border-radius: 6px; white-space: pre-wrap; }
+.t-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.t-item { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+.t-item small { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.t-item-label { font-weight: 600; }
+.t-item.correct { background: var(--ok-bg); border-color: #bbf7d0; }
+.t-item.correct .t-item-status { color: var(--ok); }
+.t-item.missing { background: var(--warn-bg); border-color: #fde68a; }
+.t-item.missing .t-item-status { color: var(--warn); }
+.t-item.incorrect { background: var(--bad-bg); border-color: #fecaca; }
+.t-item.incorrect .t-item-status { color: var(--bad); }
+.t-feedback { margin: 12px 0 0; padding: 10px 14px; background: #f6f8fa; border-radius: 8px; }
+
+.t-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.t-filters button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+.t-filters button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+.t-talk { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.t-line { display: flex; }
+.t-line.learner { justify-content: flex-end; }
+.t-bubble { max-width: 75%; padding: 8px 12px; border-radius: 12px; background: #f3f6f9; border-left: 4px solid #94a3b8; }
+.t-bubble p { margin: 2px 0 0; white-space: pre-wrap; }
+.t-who-line { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; font-weight: 700; }
+.t-who-line time { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.t-line.learner .t-bubble { background: #e3effa; border-left: 0; border-right: 4px solid var(--brand); }
+.t-line.learner .t-who-line { color: var(--brand); }
+.t-line.patient .t-bubble { border-left-color: var(--patient); } .t-line.patient .t-who-line { color: var(--patient); }
+.t-line.family .t-bubble { border-left-color: var(--family); } .t-line.family .t-who-line { color: var(--family); }
+.t-line.nurse .t-bubble { border-left-color: var(--nurse); } .t-line.nurse .t-who-line { color: var(--nurse); }
+.t-line.doctor .t-bubble { border-left-color: var(--doctor); } .t-line.doctor .t-who-line { color: var(--doctor); }
+.t-event { align-self: center; font-size: 12px; color: var(--muted); background: #eef2f6; padding: 3px 12px; border-radius: 999px; }
+
+@media (max-width: 900px) {
+  .t-two, .t-records { grid-template-columns: 1fr; }
+  .t-col { position: static; max-height: none; }
+  .t-bubble { max-width: 90%; }
+}
+
+/* 列印時只留下這次練習的內容 */
+@media print {
+  .navbar, .t-tabs, .t-head, .t-col, .t-filters, .t-detail-tools .t-btn { display: none !important; }
+  .t-main { padding: 0; }
+  .t-panel { border: 0; padding: 0; }
+  .t-records { display: block; }
+  body { background: #fff; }
+  .t-line { break-inside: avoid; }
+}

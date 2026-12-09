@@ -1,0 +1,11 @@
+# 執行網站
+fastapi==0.165.2
+uvicorn==0.56.0
+httpx==0.29.0
+PyMySQL==1.2.4
+cryptography==51.0.1
+python-dotenv==1.2.4
+google-auth==2.63.3
+requests==2.34.2
+# 執行測試
+pytest==9.2.0
