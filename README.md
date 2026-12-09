@@ -1,5 +1,7 @@
 # 醫言難盡：AI 醫療溝通訓練平台
 
+[![test](https://github.com/blackwind191121/health_AI_web/actions/workflows/test.yml/badge.svg)](https://github.com/blackwind191121/health_AI_web/actions/workflows/test.yml)
+
 讓護理學生在虛擬病房裡，向 AI 扮演的病人與家屬做疼痛評估，再向 AI 醫師回報並當場評分的訓練系統。規則依據研究論文設計，另有教師端可即時查看學生練習。
 
 ![病房對話畫面](docs/images/dialogue.jpg)
