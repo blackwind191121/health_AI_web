@@ -4,6 +4,7 @@
     python manage.py setup-db       建立資料庫、網站專用帳號與資料表（可重複執行，不會刪資料）
     python manage.py setup-models   下載在自己電腦跑的兩個模型（約 10 GB）
     python manage.py check-models   用考題檢查語意小模型，並讓語言模型說一句話
+    python manage.py detect-ai      找出這台電腦可用的語言模型，並測試 .env 設定的 AI 服務
     python manage.py start          檢查設定並啟動網站
     python manage.py demo           體驗模式：不需要 Google、MySQL、Azure 或顯示卡
 """
@@ -18,10 +19,9 @@ import time
 import pymysql
 import uvicorn
 
-from app import config, db
+from app import ai, config, db, detect
 
-REQUIRED = ["GOOGLE_CLIENT_ID", "MYSQL_HOST", "MYSQL_DATABASE", "MYSQL_USER", "MYSQL_PASSWORD",
-            "AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_KEY"]
+REQUIRED = ["GOOGLE_CLIENT_ID", "MYSQL_HOST", "MYSQL_DATABASE", "MYSQL_USER", "MYSQL_PASSWORD"]
 
 
 def stop(message: str) -> None:
@@ -38,7 +38,9 @@ def setup() -> None:
         print(".env 已存在，沒有變更。")
         return
     print("已建立 .env，並產生資料庫密碼。\n"
-          "下一步：填入 GOOGLE_CLIENT_ID 與 AZURE_* 設定，再執行 python manage.py setup-db")
+          "下一步：填入 GOOGLE_CLIENT_ID 與 AI 服務的設定，再執行 python manage.py setup-db\n")
+    found, _ = detect.scan(check_cuda=False)
+    print("\n".join(detect.advice(found)))
 
 
 def setup_db() -> None:
@@ -113,12 +115,22 @@ def check_models() -> None:
 def load_models() -> None:
     """啟動網站前先載入，學員第一次說話就不用等。"""
     wanted = []
-    if config.role_ai() == "local":
-        wanted.append(("演病人和家屬的模型", config.role_model_dir(), "ROLE_AI=azure"))
+    try:
+        role = ai.role_target()
+    except RuntimeError as error:
+        stop(str(error))
+    if config.role_ai() == "auto" and role == "main":
+        print("ROLE_AI=auto：" + "\n".join(detect.advice([])), flush=True)
+    if isinstance(role, ai.Endpoint) and role.problems():
+        stop(f"病人和家屬的 AI（ROLE_AI={config.role_ai()}）缺少：{'、'.join(role.problems())}")
+    if role == "local":
+        wanted.append(("演病人和家屬的模型", config.role_model_dir(), "ROLE_AI=main"))
     if config.semantic_on():
         wanted.append(("語意小模型", config.semantic_model_dir(), "SEMANTIC_CHECK=off"))
     for label, folder, turn_off in wanted:
         if not (folder / "config.json").is_file():
+            if folder == config.role_model_dir():
+                print("\n".join(detect.advice(detect.local_servers())))
             stop(f"找不到{label}（{folder}）。請執行 python manage.py setup-models，或在 .env 設定 {turn_off}")
     try:
         for label, folder, _ in wanted:
@@ -131,15 +143,20 @@ def load_models() -> None:
     except ImportError:
         stop("還沒安裝 PyTorch，請執行 python -m pip install -r requirements-local.txt")
     except Exception as error:
-        stop(f"模型載入失敗（{type(error).__name__}）。可能是顯示卡記憶體不足，請先關閉遊戲等程式，或在 .env 設定 ROLE_AI=azure")
+        stop(f"模型載入失敗（{type(error).__name__}）。可能是顯示卡記憶體不足，請先關閉遊戲等程式，或在 .env 設定 ROLE_AI=main")
+    print(f"病人和家屬：{ai.describe_role_target()}", flush=True)
 
 
 def start() -> None:
     missing = [name for name in REQUIRED if not config.get(name)]
     if missing:
         stop(f".env 尚未填寫 {'、'.join(missing)}")
-    if not re.search(r"/openai/deployments/.+/chat/completions", config.get("AZURE_OPENAI_ENDPOINT")):
-        stop("AZURE_OPENAI_ENDPOINT 必須是完整網址，格式見 .env.example")
+    try:
+        main = ai.main_endpoint()
+    except RuntimeError as error:
+        stop(str(error))
+    if main.problems():
+        stop(f"AI 服務（AI_PROVIDER={main.provider}）缺少：{'、'.join(main.problems())}，格式見 .env.example")
     host, port = config.get("HOST", "127.0.0.1"), int(config.get("PORT", "3000"))
     with socket.socket() as probe:
         try:
@@ -173,7 +190,7 @@ def demo() -> None:
     os.environ.update({  # 蓋過 .env，確保不會碰到正式的資料與服務
         "DEMO_MODE": "on", "HOST": "127.0.0.1", "PORT": str(port), "PUBLIC_ORIGIN": f"http://localhost:{port}",
         "PRIVATE_DATA_DIR": os.path.join(tempfile.gettempdir(), "health-training-demo"),
-        "ROLE_AI": "azure", "SEMANTIC_CHECK": "off",
+        "AI_PROVIDER": "azure", "ROLE_AI": "main", "SEMANTIC_CHECK": "off",
     })
     with socket.socket() as probe:
         try:
@@ -186,8 +203,43 @@ def demo() -> None:
                 server_header=False, timeout_graceful_shutdown=3)
 
 
+def detect_ai() -> None:
+    """列出本機模型、提出建議，再各傳一句話給 .env 設定的兩個 AI，確認真的能用。"""
+    print("尋找本機語言模型……", flush=True)
+    found, why_not = detect.scan()
+    for item in found:
+        models = "、".join(item.models[:5]) + ("……" if len(item.models) > 5 else "")
+        print(f"  ✔ {item.label}：{models}")
+    if why_not:
+        print(f"  ✘ 本專案的 PyTorch 模型：{why_not}")
+    print("\n".join(["", *detect.advice(found), ""]))
+
+    hello = [{"role": "user", "content": "請用一句繁體中文打招呼。"}]
+    try:
+        targets = [("案例生成與評分", ai.main_endpoint()), ("病人和家屬", ai.role_target())]
+    except RuntimeError as error:
+        stop(str(error))
+    for label, target in targets:
+        if target == "main":
+            print(f"{label}：與案例生成相同")
+            continue
+        if target == "local":
+            print(f"{label}：本機 PyTorch 模型（用 python manage.py check-models 測試）")
+            continue
+        name = target.preset.label + (f"（{target.model}）" if target.model else "")
+        if target.problems():
+            print(f"{label}：{name} 缺少 {'、'.join(target.problems())}")
+            continue
+        started = time.time()
+        try:
+            reply = ai.send(target, hello, temperature=0.3, max_tokens=60)
+            print(f"{label}：{name} 可以使用（{time.time() - started:.1f} 秒）：{reply.strip()}")
+        except ai.AIError as error:
+            print(f"{label}：{name} 連線失敗（{error.status or '連不上或逾時'}）")
+
+
 COMMANDS = {"setup": setup, "setup-db": setup_db, "setup-models": setup_models, "check-models": check_models,
-            "start": start, "demo": demo}
+            "start": start, "demo": demo, "detect-ai": detect_ai}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

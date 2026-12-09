@@ -46,11 +46,9 @@ def demo_mode() -> bool:
 # ---------- 在自己的電腦跑的模型 ----------
 
 def role_ai() -> str:
-    """病人和家屬由誰演：local 是自己的顯示卡，azure 是雲端。"""
-    value = get("ROLE_AI", "local")
-    if value not in ("local", "azure"):
-        raise RuntimeError("ROLE_AI 只能是 local 或 azure")
-    return value
+    """病人和家屬由誰演：local（自己的顯示卡）、main（同案例生成的 AI）、auto（自動偵測），
+    或 providers.PRESETS 的名稱（例如 ollama）。是否為有效名稱由 ai.py 檢查。"""
+    return get("ROLE_AI", "local")
 
 
 def semantic_on() -> bool:

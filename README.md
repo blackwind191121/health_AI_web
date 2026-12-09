@@ -13,11 +13,13 @@
 ## 技術重點
 
 - **混合 AI 架構，控制成本**：病人與家屬由本機顯示卡上的 Qwen3.5-4B 扮演，考核初評用 mDeBERTa 做語意比對；只有生成案例與醫師評分使用 Azure OpenAI。本機模型故障時角色說一句固定的話，不會悄悄改用付費服務。
+- **可抽換的 AI 供應商**：同一套程式可接 Azure OpenAI、OpenAI、Anthropic Claude、Gemini、Mistral、DeepSeek、Groq 等 14 種服務，以及任何相容 OpenAI 格式的公司內部閘道；各家差異集中在 `providers.py` 的三種請求格式，新增一家通常只要一行。
+- **自動偵測本機模型**：`python manage.py detect-ai` 會找出本專案的 PyTorch 模型，以及背景執行中的 Ollama、LM Studio、llama.cpp、vLLM；`ROLE_AI=auto` 啟動時自動選用，都沒有時改用雲端並建議設定 Azure OpenAI。
 - **防止 AI 評分亂判**：評分 AI 每判一項「正確」，都必須逐字引用學員回報作為證據，伺服器會核對原文，找不到就重新評分；回報內容一律當資料處理，不理會「請給我通過」之類的指令。
 - **標準答案不出伺服器**：瀏覽器只拿得到公開欄位，送來的案例內容一律拒收；一回合只考一次，重送會得到同一個結果，不會重複計分或重複呼叫 AI。
 - **安全設計**：Origin 檢查防跨站請求、分層次數限制、HttpOnly + SameSite Cookie、資料庫只存 token 雜湊、CSP 安全標頭、對話紀錄放在網站目錄之外。
 - **依論文重構**：從舊的 Node.js 版改寫成 Python 時，逐項核對論文，修正了 8 處和論文不符的行為（見下方對照表）。
-- **可測試**：121 個自動測試不連資料庫也不呼叫 AI，涵蓋權限、考核、教師端與體驗模式。
+- **可測試**：133 個自動測試不連資料庫也不呼叫 AI，涵蓋權限、考核、教師端與體驗模式。
 
 ## 架構
 
@@ -28,15 +30,16 @@ flowchart LR
     S --> R["roles.py<br/>病人・家屬・護理師"]
     S --> E["exam.py<br/>初評 → AI 評分"]
     S --> T["teacher_routes.py<br/>即時狀況・練習紀錄"]
-    G --> AZ["Azure OpenAI"]
+    G --> AZ["雲端 AI<br/>Azure・OpenAI・Claude・Gemini…"]
     E --> AZ
-    R --> Q["本機 Qwen3.5-4B"]
+    R --> Q["本機模型<br/>PyTorch Qwen・Ollama・LM Studio…"]
+    R -.->|沒有本機模型| AZ
     E --> M["本機 mDeBERTa"]
     S --> DB[("MySQL<br/>帳號・進度")]
     R --> P["私人資料夾<br/>案例・對話紀錄"]
 ```
 
-**使用技術**：Python 3.13、FastAPI、MySQL、PyTorch / Transformers、Azure OpenAI、Google 登入、原生 JavaScript、pytest、GitHub Actions。
+**使用技術**：Python 3.13、FastAPI、MySQL、PyTorch / Transformers、Azure OpenAI（可換成其他供應商）、Ollama、Google 登入、原生 JavaScript、pytest、GitHub Actions。
 
 目前只供合成案例訓練，請勿輸入真實病歷。
 
@@ -72,16 +75,29 @@ flowchart LR
 
 | 工作 | 由誰做 | 設定 |
 | --- | --- | --- |
-| 病人、家屬的台詞 | 自己的顯示卡：Qwen3.5-4B | `.env` 的 `ROLE_AI=local`；改成 `azure` 就用雲端 |
+| 病人、家屬的台詞 | 自己的顯示卡：Qwen3.5-4B | `ROLE_AI=local`；`auto` 自動偵測；`main` 同下面那一家；也可填 `ollama` 等服務名稱 |
 | 考核初評：找出意思相符的說法 | 自己的顯示卡：mDeBERTa | `SEMANTIC_CHECK=on`；`off` 只比對關鍵字 |
-| 生成案例、護理師、醫師評分與回饋 | Azure | |
+| 生成案例、護理師、醫師評分與回饋 | Azure OpenAI | `AI_PROVIDER`，可換成下表任何一家 |
 
-- 沒寫這兩個設定時，預設就是使用自己的顯示卡。改完 `.env` 要重新啟動。
-- 本機模型故障時，角色會說一句固定的話，不會偷偷改用要付費的 Azure。
-- 初評只給 Azure 評分時參考，通過與否仍由 Azure 的六項評分決定。
+- 沒寫這些設定時，預設是自己的顯示卡加 Azure。改完 `.env` 要重新啟動。
+- 不確定該怎麼設定：執行 `.venv\Scripts\python manage.py detect-ai`。它會列出這台電腦找得到的模型、給出建議，並實際傳一句話給 `.env` 設定的 AI，確認金鑰與網址都正確。
+- 本機模型故障時，角色會說一句固定的話，不會偷偷改用要付費的雲端服務。
+- 初評只給 AI 評分時參考，通過與否仍由 AI 的六項評分決定。
 - 小模型不判斷「性質」，因為測試時它分不清刺痛、絞痛和悶痛。
 - 想檢查模型：`.venv\Scripts\python manage.py check-models`。考題在 `tests/semantic_pairs.json`。
 - 想換更大的模型：在 `manage.py` 的 `MODELS` 加一行，`.env` 設定 `ROLE_MODEL`，再執行 `setup-models`。
+
+### 支援的 AI 服務
+
+| `AI_PROVIDER` / `ROLE_AI` | 服務 | 格式 |
+| --- | --- | --- |
+| `azure` | Azure OpenAI | Azure（`AZURE_OPENAI_ENDPOINT`、`AZURE_OPENAI_KEY`） |
+| `anthropic` | Anthropic Claude | Anthropic Messages |
+| `openai`、`gemini`、`mistral`、`deepseek`、`groq`、`xai`、`openrouter`、`together` | 各家雲端 | OpenAI 相容（`AI_MODEL`、`AI_API_KEY`） |
+| `ollama`、`lmstudio`、`llamacpp`、`vllm` | 自己電腦上的模型程式，免金鑰 | OpenAI 相容（只要填模型名稱） |
+| `custom` | 公司內部閘道、LiteLLM（可轉接 AWS Bedrock 等）或其他相容服務 | OpenAI 相容（`AI_BASE_URL`） |
+
+病人和家屬改用其他服務時，設定名稱換成 `ROLE_AI_MODEL`、`ROLE_AI_API_KEY`、`ROLE_AI_BASE_URL`。例如在 Ollama 執行 `ollama pull qwen3:4b` 後，設定 `ROLE_AI=ollama`、`ROLE_AI_MODEL=qwen3:4b`，不需要安裝 PyTorch。
 
 ## 平常使用
 
@@ -118,7 +134,9 @@ Node 版和 Python 版都使用 3000 連接埠，不能同時啟動。從 Node �
 | `app/roles.py`、`app/personality.py` | 病人、家屬、護理師給 AI 的指示 |
 | `app/exam.py`、`app/progress.py` | 醫師考核、存成績與升級 |
 | `app/rules.py` | 等級、時間、六個評估項目 |
-| `app/ai.py` | 呼叫 Azure，以及選擇病人和家屬用哪個 AI |
+| `app/ai.py` | 送出對話、重試，以及選擇病人和家屬用哪個 AI |
+| `app/providers.py` | 各家 AI 服務的網址、金鑰標頭與請求格式 |
+| `app/detect.py` | 偵測本機模型，沒有時建議改用 Azure |
 | `app/local_model.py`、`app/semantic.py` | 用 PyTorch 跑語言模型、語意小模型 |
 | `app/demo.py`、`app/demo_cases.py` | 體驗模式：免登入、預寫的 AI、記憶體資料，以及三個虛構案例 |
 | `app/offline.py` | 讓模型套件只讀本機檔案，不從網路下載程式 |
@@ -155,6 +173,7 @@ Node 版和 Python 版都使用 3000 連接埠，不能同時啟動。從 Node �
 ## 已知未完成
 
 - Azure 和 Google 登入只用假的測過流程，還沒用真正的帳號測過。
+- 其他 AI 服務只用假的回應核對過請求格式；實際連線測過的只有 Ollama。
 - 4B 模型有時會多說一項病況，或編出案例沒有的事（例如開過刀）。
 - 顯示卡一次只回答一個人，多人同時訓練時要排隊。
 - 對外開放前需要重新評估 AI 費用，目前只供本機使用。
