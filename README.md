@@ -2,7 +2,11 @@
 
 [![test](https://github.com/blackwind191121/health_AI_web/actions/workflows/test.yml/badge.svg)](https://github.com/blackwind191121/health_AI_web/actions/workflows/test.yml)
 
+Health education AI web app with virtual patient NPC dialogues (pain control).
+
 讓護理學生在虛擬病房裡，向 AI 扮演的病人與家屬做疼痛評估，再向 AI 醫師回報並當場評分的訓練系統。規則依據研究論文設計，另有教師端可即時查看學生練習。
+
+詳見論文：[國立中央大學博碩士論文系統](https://etd.lib.ncu.edu.tw/thesis/detail/65802632f1e9dcc70b8c73f9f3172211/)
 
 ![病房對話畫面](docs/images/dialogue.jpg)
 
@@ -11,6 +15,12 @@
 | ![考核通過](docs/images/exam-passed.jpg) | ![教師端練習紀錄](docs/images/teacher-record.jpg) |
 
 **不需要任何金鑰就能試玩**：`python manage.py demo`（見[快速體驗](#快速體驗不需要任何金鑰)）。
+
+## 我負責的部分
+
+整個系統由我設計與開發，包含訓練流程、前後端、AI 提示詞與評分機制，以及教師端。主要的訓練流程經一位資深護理師監修，細節見上方論文。
+
+最初以 Node.js、Azure OpenAI 與 MySQL 開發；這個 repo 是之後用 Python（FastAPI）重寫的版本，差異見[和 Node 版不同的地方](#和-node-版不同的地方)。
 
 ## 技術重點
 
