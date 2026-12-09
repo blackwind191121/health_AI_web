@@ -20,7 +20,7 @@ Health education AI web app with virtual patient NPC dialogues (pain control).
 
 整個系統由我設計與開發，包含訓練流程、前後端、AI 提示詞與評分機制，以及教師端。主要的訓練流程經一位資深護理師監修，細節見上方論文。
 
-最初以 Node.js、Azure OpenAI 與 MySQL 開發；這個 repo 是之後用 Python（FastAPI）重寫的版本，差異見[和 Node 版不同的地方](#和-node-版不同的地方)。
+最初以 Node.js、Azure OpenAI 與 MySQL 開發；這個 repo 是之後用 Python（FastAPI）重寫的版本，和論文版本的差異見[和論文內差異處](#和論文內差異處)。
 
 ## 技術重點
 
@@ -30,7 +30,7 @@ Health education AI web app with virtual patient NPC dialogues (pain control).
 - **防止 AI 評分亂判**：評分 AI 每判一項「正確」，都必須逐字引用學員回報作為證據，伺服器會核對原文，找不到就重新評分；回報內容一律當資料處理，不理會「請給我通過」之類的指令。
 - **標準答案不出伺服器**：瀏覽器只拿得到公開欄位，送來的案例內容一律拒收；一回合只考一次，重送會得到同一個結果，不會重複計分或重複呼叫 AI。
 - **安全設計**：Origin 檢查防跨站請求、分層次數限制、HttpOnly + SameSite Cookie、資料庫只存 token 雜湊、CSP 安全標頭、對話紀錄放在網站目錄之外。
-- **依論文重構**：從舊的 Node.js 版改寫成 Python 時，逐項核對論文，修正了 8 處和論文不符的行為（見下方對照表）。
+- **依受試者回饋優化**：根據碩士論文實驗期間受試者的回報改善系統，和論文版本的差異見下方對照表。
 - **可測試**：133 個自動測試不連資料庫也不呼叫 AI，涵蓋權限、考核、教師端與體驗模式。
 
 ## 架構
@@ -165,11 +165,11 @@ Node 版和 Python 版都使用 3000 連接埠，不能同時啟動。從 Node �
 - AI 評分失敗或成績存檔失敗都不計分，可以再送一次；同一回合重送會得到同一個結果。
 - 論文規則見 [THESIS_RULES.md](docs/THESIS_RULES.md)，安全說明見 [SECURITY.md](docs/SECURITY.md)。
 
-## 和 Node 版不同的地方
+## 和論文內差異處
 
-改寫時發現 Node 版有些地方和論文不符，Python 版改成依論文執行：
+碩士論文期間，我根據論文實驗期間受試者的回報，對系統進行了優化：
 
-| 項目 | Node 版 | Python 版 |
+| 項目 | 論文版本 | 目前版本 |
 | --- | --- | --- |
 | 病人、家屬知道的事 | 沒有把病況和個性交給 AI | 會交給 AI，並記得和學員之前的對話 |
 | 病人意識不清時的家屬 | 只會重複一句固定的話 | 繼續回答學員的問題 |
