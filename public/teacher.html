@@ -59,6 +59,7 @@
 
     <!-- 學生名單 -->
     <section class="t-panel" id="tab-roster" hidden>
+      <div class="t-class" id="classBox" hidden></div>
       <div class="t-two">
         <div>
           <h2>我的學生 <span class="t-count" id="rosterCount"></span></h2>
@@ -66,8 +67,8 @@
         </div>
         <div>
           <h2>加入學生</h2>
-          <p class="t-hint">學生要先用 Google 登入過一次，才找得到。</p>
-          <input class="t-input" id="search" type="search" placeholder="輸入名字或 email 搜尋" autocomplete="off">
+          <p class="t-hint">學生要先登入過一次，才找得到。用班級代碼註冊的學生會自動加入。</p>
+          <input class="t-input" id="search" type="search" placeholder="輸入名字、學號或 email 搜尋" autocomplete="off">
           <ul class="t-list" id="searchList"></ul>
         </div>
       </div>

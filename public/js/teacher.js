@@ -78,7 +78,7 @@ function showTab(tab) {
   for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-selected", String(button.dataset.tab === tab));
   for (const panel of document.querySelectorAll(".t-panel")) panel.hidden = panel.id !== `tab-${tab}`;
   if (tab === "live") loadLive();
-  if (tab === "roster") { loadRoster(); search(); }
+  if (tab === "roster") { loadClass(); loadRoster(); search(); }
   if (tab === "records") loadRecords();
 }
 
@@ -184,9 +184,41 @@ async function loadRoster() {
     document.getElementById("rosterCount").textContent = `${data.items.length} 位`;
     list.replaceChildren(...(data.items.length ? data.items.map((s) => el("li", {},
       avatar(s),
-      el("div", { class: "t-who" }, el("strong", { text: s.name }), el("small", { text: `${s.email} · 第 ${s.level} 級` })),
+      el("div", { class: "t-who" }, el("strong", { text: s.name }), el("small", { text: `${s.account} · 第 ${s.level} 級` })),
+      s.classAccount ? el("button", { class: "t-btn small", type: "button", onclick: () => resetPassword(s) }, "重設密碼") : null,
       el("button", { class: "t-btn small", type: "button", onclick: () => removeStudent(s) }, "移除"))) :
       [el("li", { class: "t-empty" }, "還沒有學生。")]));
+  } catch (error) { say(error.message, true); }
+}
+
+// 教室登入：只有 .env 設定 LAN_ACCESS=on 時才顯示
+async function loadClass(action) {
+  try {
+    renderClass(await api("/api/teacher/class", action && { action }));
+  } catch (error) { say(error.message, true); }
+}
+
+function renderClass(data) {
+  const box = document.getElementById("classBox");
+  box.hidden = !data.enabled;
+  if (!data.enabled) return;
+  const change = () => { if (!data.code || confirm("換新代碼後，舊代碼就不能登入了。已經登入的學生不受影響。")) loadClass("new"); };
+  box.replaceChildren(
+    el("div", {}, el("h2", {}, "教室登入"),
+      data.urls.length
+        ? el("p", { class: "t-hint" }, "學生連上同一個網路後開啟：", data.urls.map((url) => el("code", { class: "t-url" }, `${url}/login.html`)))
+        : el("p", { class: "t-hint" }, "找不到教室網路的位址，請確認這台電腦已連上網路。")),
+    el("div", { class: "t-code" }, el("small", {}, "班級代碼"), el("strong", {}, data.code || "已關閉")),
+    el("div", { class: "t-actions" },
+      el("button", { class: "t-btn primary", type: "button", onclick: change }, data.code ? "換新代碼" : "開放登入"),
+      data.code ? el("button", { class: "t-btn", type: "button", onclick: () => loadClass("close") }, "關閉登入") : null));
+}
+
+async function resetPassword(s) {
+  if (!confirm(`要重設 ${s.name} 的密碼嗎？他會被登出，下次要選「第一次使用」設定新密碼。練習紀錄不變。`)) return;
+  try {
+    await api("/api/teacher/students/reset-password", { studentId: s.id });
+    say(`已重設 ${s.name} 的密碼。`);
   } catch (error) { say(error.message, true); }
 }
 
@@ -200,7 +232,7 @@ function search() {
       const list = document.getElementById("searchList");
       list.replaceChildren(...(data.items.length ? data.items.map((u) => el("li", {},
         avatar(u),
-        el("div", { class: "t-who" }, el("strong", { text: u.name }), el("small", { text: `${u.email} · 第 ${u.level} 級` })),
+        el("div", { class: "t-who" }, el("strong", { text: u.name }), el("small", { text: `${u.account} · 第 ${u.level} 級` })),
         u.mine ? el("span", { class: "t-tag" }, "已在名下")
           : u.teacherName ? el("span", { class: "t-tag muted" }, `${u.teacherName} 老師的學生`)
           : el("button", { class: "t-btn small primary", type: "button", onclick: () => addStudent(u) }, "加入"))) :

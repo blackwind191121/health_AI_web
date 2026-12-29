@@ -85,6 +85,13 @@ h3 { font-size: 16px; margin: 20px 0 8px; }
 .t-topic input { width: 18px; height: 18px; }
 
 /* 學生名單 */
+.t-class { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 18px; margin-bottom: 20px; background: #eaf3fb; border-radius: 10px; }
+.t-class > div:first-child { flex: 1; min-width: 240px; }
+.t-class .t-hint, .t-class .t-actions { margin: 0; }
+.t-url { display: inline-block; margin: 2px 8px 2px 0; padding: 2px 8px; background: #fff; border-radius: 6px; font-size: 14px; color: var(--text); user-select: all; }
+.t-code { display: flex; flex-direction: column; }
+.t-code small { color: var(--muted); }
+.t-code strong { font: 700 28px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .12em; }
 .t-two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 .t-count { color: var(--muted); font-size: 14px; font-weight: 400; }
 .t-list { list-style: none; margin: 8px 0 0; padding: 0; }

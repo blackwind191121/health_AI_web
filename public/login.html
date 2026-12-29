@@ -50,6 +50,17 @@
     .google-button{ display:inline-block; line-height:0; }
     .google-button img{ width: clamp(220px, 36vw, 360px); }
     #loginMsg{ margin-top:6px; font-size:14px; min-height:1.2em; }
+    .class-form{ width:min(340px,100%); display:flex; flex-direction:column; gap:10px; text-align:left; }
+    .class-form[hidden], .class-form [hidden]{ display:none; }
+    .class-form label{ display:flex; flex-direction:column; gap:4px; font-size:14px; font-weight:600; }
+    .class-form input{ font:inherit; font-size:16px; font-weight:400; padding:10px 12px; border:1px solid #94a3b8; border-radius:10px; }
+    .class-form input[name=code]{ text-transform:uppercase; letter-spacing:.2em; }
+    .class-modes{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    .class-modes button{ font:inherit; font-size:14px; padding:8px; border:1px solid #94a3b8; border-radius:10px; background:#fff; color:#334155; cursor:pointer; }
+    .class-modes button[aria-pressed=true]{ background:#e3effa; border-color:#005ca9; color:#005ca9; font-weight:700; }
+    .class-submit{ font:inherit; font-size:16px; font-weight:700; padding:11px; border:0; border-radius:10px; background:#005ca9; color:#fff; cursor:pointer; }
+    .class-submit:disabled{ opacity:.6; }
+    .class-note{ margin:0; font-size:13px; color:#475569; }
     .demo-login{ display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
     .demo-btn{ padding:12px 22px; font-size:16px; cursor:pointer; }
   </style>
@@ -81,6 +92,18 @@
         <div class="login-content">
           <h1 id="loginTitle" class="login-title">登入系統</h1>
           <p class="login-desc">使用 Google 登入以建立或連結您的訓練紀錄</p>
+          <form class="class-form" id="classForm" hidden>
+            <div class="class-modes">
+              <button type="button" data-mode="login" aria-pressed="true">登入</button>
+              <button type="button" data-mode="register" aria-pressed="false">第一次使用</button>
+            </div>
+            <label>班級代碼<input name="code" required maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            <label>學號<input name="studentNo" required maxlength="20" autocomplete="username" autocapitalize="characters" spellcheck="false"></label>
+            <label id="classNameRow" hidden>姓名<input name="name" maxlength="50" autocomplete="name"></label>
+            <label>密碼（至少 6 個字）<input name="password" type="password" required minlength="6" maxlength="72" autocomplete="current-password"></label>
+            <p class="class-note">教室連線沒有加密，請不要用你在其他網站的密碼。老師看得到你的練習對話。</p>
+            <button class="class-submit" id="classSubmit" type="submit">登入</button>
+          </form>
           <a href="#" class="google-button" id="customGoogleBtn" aria-label="以 Google 登入">
             <img src="images/google-login-button.png" alt="Google 登入按鈕">
           </a>

@@ -36,12 +36,30 @@ def public_user(row: dict) -> dict:
     }
 
 
+def open_session(conn, user_id: int) -> tuple[str, dict]:
+    """發一個新的登入 token，並讓舊的失效。由呼叫的人 commit。"""
+    # FOR UPDATE 會鎖住這個帳號，同時登入兩次也只會留下一個 session
+    user = db.run(conn, """
+        SELECT id, email, name, users_level, login_count, play_count, level_times FROM users WHERE id = %s FOR UPDATE
+    """, (user_id,)).fetchone()
+    if not user:
+        raise RuntimeError("找不到使用者")
+    db.run(conn, "DELETE FROM auth_sessions WHERE user_id = %s OR expires_at <= UTC_TIMESTAMP()", (user_id,))
+    token = secrets.token_hex(32)  # 資料庫只存雜湊，外流也無法直接拿來登入
+    db.run(conn, """
+        INSERT INTO auth_sessions (token_hash, user_id, training_key, expires_at)
+        VALUES (%s, %s, %s, DATE_ADD(UTC_TIMESTAMP(), INTERVAL %s HOUR))
+    """, (security.hash_token(token), user_id, str(uuid.uuid4()), SESSION_HOURS))
+    return token, user
+
+
 def create_session(identity: dict) -> tuple[str, dict]:
     """找出（或建立）帳號，發一個新的登入 token。全部在同一筆交易裡。"""
     with db.connect(autocommit=False) as conn:
         linked = db.run(conn, "SELECT user_id FROM auth_identities WHERE google_sub = %s", (identity["sub"],)).fetchone()
         if linked:
             user_id = linked["user_id"]
+            db.run(conn, "UPDATE users SET login_count = login_count + 1, login_time = NOW() WHERE id = %s", (user_id,))
         else:
             # 只有 email 相同不能證明是本人，舊帳號要由管理員連結
             if db.run(conn, "SELECT id FROM users WHERE email = %s FOR UPDATE", (identity["email"],)).fetchone():
@@ -52,20 +70,9 @@ def create_session(identity: dict) -> tuple[str, dict]:
             """, (identity["email"], str(identity.get("name") or "")[:100], str(identity.get("picture") or "")[:500])).lastrowid
             db.run(conn, "INSERT INTO auth_identities (google_sub, user_id) VALUES (%s, %s)", (identity["sub"], user_id))
 
-        # FOR UPDATE 會鎖住這個帳號，同時登入兩次也只會留下一個 session
-        user = db.run(conn, """
-            SELECT id, email, name, users_level, login_count, play_count, level_times FROM users WHERE id = %s FOR UPDATE
-        """, (user_id,)).fetchone()
-        if not user:
-            raise RuntimeError("找不到使用者")
-        db.run(conn, "DELETE FROM auth_sessions WHERE user_id = %s OR expires_at <= UTC_TIMESTAMP()", (user_id,))
-        token = secrets.token_hex(32)  # 資料庫只存雜湊，外流也無法直接拿來登入
-        db.run(conn, """
-            INSERT INTO auth_sessions (token_hash, user_id, training_key, expires_at)
-            VALUES (%s, %s, %s, DATE_ADD(UTC_TIMESTAMP(), INTERVAL %s HOUR))
-        """, (security.hash_token(token), user_id, str(uuid.uuid4()), SESSION_HOURS))
+        session = open_session(conn, user_id)
         conn.commit()  # 沒走到這裡就離開 with，MySQL 會自動還原
-    return token, user
+    return session
 
 
 def delete_session(token_hash: str) -> None:
@@ -80,7 +87,8 @@ def set_session_cookie(response: JSONResponse, token: str) -> None:
 
 @router.get("/config")
 def login_config():
-    return {"clientId": config.get("GOOGLE_CLIENT_ID"), "demo": config.demo_mode()}
+    return {"clientId": config.get("GOOGLE_CLIENT_ID"), "demo": config.demo_mode(),
+            "classLogin": config.lan_access() and not config.demo_mode()}
 
 
 @router.post("/google")

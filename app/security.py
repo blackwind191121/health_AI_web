@@ -80,15 +80,30 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def check_client(request: Request) -> None:
+    """開放教室網路時，只接受允許網段的裝置；就算路由器誤開連接埠，外面的人也進不來。"""
+    if config.lan_access() and not config.in_lan(client_ip(request)):
+        raise ApiError(403, "只開放教室網路使用")
+
+
+def allowed_origin(request: Request, origin: str | None) -> bool:
+    """請求要來自 PUBLIC_ORIGIN。開放教室網路時，也接受「用這台電腦的 IP 開啟的本網站」。"""
+    if origin == config.public_origin():
+        return True
+    host = request.headers.get("host", "")  # 瀏覽器填的，別的網站無法偽造
+    return (config.lan_access() and origin == f"http://{host}"
+            and host.endswith(f":{config.get('PORT', '3000')}") and config.in_lan(host.rpartition(":")[0]))
+
+
 def check_request(request: Request) -> None:
     """登入之前就能做的檢查。別的網站不能借使用者的瀏覽器來操作這裡。"""
     origin = request.headers.get("origin")
     if request.method not in ("GET", "HEAD"):
-        if origin != config.public_origin():
+        if not allowed_origin(request, origin):
             raise ApiError(403, "不接受這個來源的請求")
         if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
             raise ApiError(415, "只接受 JSON")
-    elif origin and origin != config.public_origin():
+    elif origin and not allowed_origin(request, origin):
         raise ApiError(403, "不接受這個來源的請求")
     # 登入、生成與對話分開計算
     group = "generator" if request.url.path.startswith("/api3001/") else "chat"

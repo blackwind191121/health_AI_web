@@ -36,10 +36,42 @@ function showDemoLogin() {
   document.getElementById('customGoogleBtn').replaceWith(box);
   document.querySelector('.login-desc').textContent = '體驗模式：免登入，AI 為預寫回應，資料關閉網站後即消失';
 }
-window.addEventListener('load',async()=>{
+/* 教室登入：班級代碼＋學號 */
+function setupClassLogin() {
+  const form = document.getElementById('classForm');
+  const nameRow = document.getElementById('classNameRow');
+  const submit = document.getElementById('classSubmit');
+  const fields = form.elements;
+  let register = false;
+  form.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{
+    register = b.dataset.mode === 'register';
+    form.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    nameRow.hidden = !register;
+    fields.name.required = register;
+    fields.password.autocomplete = register ? 'new-password' : 'current-password';
+    submit.textContent = register ? '建立帳號並登入' : '登入';
+    document.getElementById('loginMsg').textContent = '';
+  }));
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    submit.disabled = true;
+    await postLogin('/api3001/auth/class',{code:fields.code.value,studentNo:fields.studentNo.value,password:fields.password.value,register,name:fields.name.value});
+    submit.disabled = false;
+  });
+  form.hidden = false;
+  document.querySelector('.login-desc').textContent = '輸入老師給的班級代碼和你的學號';
+}
+const onThisComputer = ['localhost','127.0.0.1'].includes(location.hostname) || location.protocol === 'https:';
+const loaded = new Promise(done=>window.addEventListener('load',done));
+window.addEventListener('DOMContentLoaded',async()=>{
   try {
     const r=await fetch('/api3001/auth/config',{cache:'no-store'});const config=await r.json();
+    if (!r.ok) throw new Error(config.error || '無法連線');
     if (config.demo) return showDemoLogin();
+    if (config.classLogin) setupClassLogin();
+    // Google 不接受用 IP 開啟的網址，教室裡的裝置只顯示班級代碼登入
+    if (!onThisComputer) { document.getElementById('customGoogleBtn').remove(); return; }
+    await loaded;
     if (!config.clientId || !window.google?.accounts?.id) throw new Error('登入服務尚未設定完成');
     google.accounts.id.initialize({client_id:config.clientId,callback:handleCredentialResponse,auto_select:false});
     const old=document.getElementById('customGoogleBtn');const button=document.createElement('div');old.replaceWith(button);

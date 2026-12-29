@@ -7,6 +7,7 @@
     python manage.py detect-ai      找出這台電腦可用的語言模型，並測試 .env 設定的 AI 服務
     python manage.py start          檢查設定並啟動網站
     python manage.py demo           體驗模式：不需要 Google、MySQL、Azure 或顯示卡
+    python manage.py demo-lan       體驗模式，並開放同一個網路的裝置連線
 """
 import getpass
 import json
@@ -147,6 +148,12 @@ def load_models() -> None:
     print(f"病人和家屬：{ai.describe_role_target()}", flush=True)
 
 
+def show_lan_urls(path: str = "/login.html") -> None:
+    urls = config.lan_urls()
+    print("教室裡的裝置請輸入：" + "、".join(url + path for url in urls) if urls else
+          "找不到教室網路的位址，請確認這台電腦已連上網路", flush=True)
+
+
 def start() -> None:
     missing = [name for name in REQUIRED if not config.get(name)]
     if missing:
@@ -158,6 +165,10 @@ def start() -> None:
     if main.problems():
         stop(f"AI 服務（AI_PROVIDER={main.provider}）缺少：{'、'.join(main.problems())}，格式見 .env.example")
     host, port = config.get("HOST", "127.0.0.1"), int(config.get("PORT", "3000"))
+    if config.lan_access():
+        if config.is_https():
+            stop("LAN_ACCESS=on 時，PUBLIC_ORIGIN 要用 http://localhost")
+        host = "0.0.0.0"
     with socket.socket() as probe:
         try:
             probe.bind((host, port))
@@ -171,6 +182,8 @@ def start() -> None:
 
     load_models()
     print(f"網站網址：{config.public_origin()}（按 Ctrl+C 停止）", flush=True)
+    if config.lan_access():
+        show_lan_urls()
     if config.is_https():
         print(f"對外模式：請確認 HTTPS 通道已轉到 http://127.0.0.1:{port}", flush=True)
     uvicorn.run(
@@ -182,24 +195,27 @@ def start() -> None:
     )
 
 
-def demo() -> None:
+def demo(lan: bool = False) -> None:
     """不需要任何金鑰或資料庫。帳號與進度只存在記憶體，對話紀錄放在暫存資料夾。"""
     import os
     import tempfile
     port = int(config.get("DEMO_PORT", "3000"))
     os.environ.update({  # 蓋過 .env，確保不會碰到正式的資料與服務
-        "DEMO_MODE": "on", "HOST": "127.0.0.1", "PORT": str(port), "PUBLIC_ORIGIN": f"http://localhost:{port}",
+        "DEMO_MODE": "on", "LAN_ACCESS": "on" if lan else "off", "PORT": str(port), "PUBLIC_ORIGIN": f"http://localhost:{port}",
         "PRIVATE_DATA_DIR": os.path.join(tempfile.gettempdir(), "health-training-demo"),
         "AI_PROVIDER": "azure", "ROLE_AI": "main", "SEMANTIC_CHECK": "off",
     })
+    host = "0.0.0.0" if lan else "127.0.0.1"
     with socket.socket() as probe:
         try:
-            probe.bind(("127.0.0.1", port))
+            probe.bind((host, port))
         except OSError:
             stop(f"連接埠 {port} 已被使用，可以設定環境變數 DEMO_PORT 換一個")
     print(f"體驗模式：{config.public_origin()}（按 Ctrl+C 停止）\n"
           "登入頁可選「學員」或「教師」身分；資料只存在記憶體，關掉就消失。", flush=True)
-    uvicorn.run("app.main:app", host="127.0.0.1", port=port, log_level="warning", access_log=False,
+    if lan:
+        show_lan_urls()
+    uvicorn.run("app.main:app", host=host, port=port, log_level="warning", access_log=False,
                 server_header=False, timeout_graceful_shutdown=3)
 
 
@@ -239,7 +255,7 @@ def detect_ai() -> None:
 
 
 COMMANDS = {"setup": setup, "setup-db": setup_db, "setup-models": setup_models, "check-models": check_models,
-            "start": start, "demo": demo, "detect-ai": detect_ai}
+            "start": start, "demo": demo, "demo-lan": lambda: demo(lan=True), "detect-ai": detect_ai}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

@@ -3,11 +3,12 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import case_routes, chat_routes, config, demo, login, security, teacher_routes
+from . import case_routes, chat_routes, classroom, config, demo, login, security, teacher_routes
 from .errors import ApiError, log_error
 
 config.public_origin()  # 設定有誤時，啟動當下就停止
 config.private_dir()
+config.lan_networks()
 if config.demo_mode():  # 體驗模式：換掉登入、資料庫與 AI，見 app/demo.py
     demo.install()
 
@@ -32,6 +33,7 @@ async def every_request(request: Request, call_next):
     path = request.url.path
     is_api = path.startswith(("/api/", "/api3001/", "/case/"))
     try:
+        security.check_client(request)
         if is_api:
             security.check_request(request)
         response = await call_next(request)
@@ -61,6 +63,7 @@ app.include_router(demo.router)  # 沒開體驗模式時回 404
 app.include_router(case_routes.router)
 app.include_router(chat_routes.router)
 app.include_router(teacher_routes.router)
+app.include_router(classroom.router)
 
 # ---------- 網頁檔案：只公開列出來的頁面與資料夾 ----------
 

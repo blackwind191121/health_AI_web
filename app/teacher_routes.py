@@ -4,7 +4,7 @@ import time
 
 from fastapi import APIRouter, Depends
 
-from . import case_routes, chat_routes, rules, security, storage, teachers
+from . import case_routes, chat_routes, classroom, rules, security, storage, teachers
 from .errors import ApiError
 from .security import Auth, require_teacher
 
@@ -27,7 +27,9 @@ def my_student(auth: Auth, value) -> int:
 
 
 def public_student(row: dict) -> dict:
-    return {"id": int(row["id"]), "name": row["name"] or "（未命名）", "email": row["email"],
+    student_no = classroom.student_no_of(row["email"])
+    return {"id": int(row["id"]), "name": row["name"] or "（未命名）",
+            "account": f"學號 {student_no}" if student_no else row["email"], "classAccount": bool(student_no),
             "picture": row.get("picture") or "", "level": row["users_level"], "levelTimes": row["level_times"]}
 
 

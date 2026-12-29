@@ -1,5 +1,7 @@
 """讀取 .env 設定。其他檔案要用設定時，一律從這裡拿。"""
+import ipaddress
 import os
+import socket
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -28,6 +30,33 @@ def public_origin() -> str:
 
 def is_https() -> bool:
     return public_origin().startswith("https:")
+
+
+# ---------- 教室網路 ----------
+
+def lan_access() -> bool:
+    """on 時，同一個網路的裝置可以用 http://這台電腦的位址:PORT 連進來。"""
+    return get("LAN_ACCESS", "off") == "on"
+
+
+def lan_networks() -> list:
+    """允許連線的網段：家用與教室常見的私人網段，加上 .env 的 LAN_EXTRA。"""
+    extra = [item.strip() for item in get("LAN_EXTRA").split(",") if item.strip()]
+    return [ipaddress.ip_network(item) for item in ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", *extra)]
+
+
+def in_lan(address: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:  # 不是 IP，例如網域名稱
+        return False
+    return any(ip in network for network in lan_networks())
+
+
+def lan_urls() -> list[str]:
+    """學生可以輸入的網址。電腦有多張網路卡時會有多個。"""
+    found = {info[4][0] for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    return [f"http://{ip}:{get('PORT', '3000')}" for ip in sorted(found) if in_lan(ip) and not ip.startswith("127.")]
 
 
 def private_dir() -> Path:

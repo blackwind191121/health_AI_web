@@ -35,6 +35,7 @@
       --panel:#fff; --footer:#e6edd9; --nav-h:70px; --radius:14px; --shadow:0 8px 30px rgba(0,0,0,.08);
     }
     html,body{height:100%}
+    [hidden]{display:none!important}
     body{margin:0;padding:0;font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Heiti TC",Arial,"Microsoft JhengHei",sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
     .wrapper{min-height:100%;display:flex;flex-direction:column}
     .navbar{position:fixed;inset:0 0 auto 0;width:100%;background:linear-gradient(to bottom,rgba(255,255,255,.75),rgba(255,255,255,.65)),var(--brand);background-blend-mode:overlay;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;box-sizing:border-box;z-index:1000;backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.35)}
@@ -265,23 +266,6 @@
     if (newer){ renderStatus({ who, users_level: newer.users_level, login_count: newer.login_count, play_count: newer.play_count }); }
   });
 
-  // 前置檢查（每日生成次數由後端判斷，用完會回 429）
-  async function precheckQuotaBeforeGenerate() {
-    const status = document.getElementById('statusMessage');
-    const uid = safeGetLocal('userId');
-    if (!uid) return { ok:true, reason: null, login_count: null, play_count: null };
-
-    let latest = await refreshCountsFromServer();
-    let loginCount = latest?.login_count ?? parseInt(safeGetLocal('loginCount') || '0', 10);
-    let playCount  = latest?.play_count  ?? parseInt(safeGetLocal('playCount')  || '0', 10);
-
-    loginCount = Number.isFinite(loginCount) ? loginCount : 0;
-    playCount  = Number.isFinite(playCount)  ? playCount  : 0;
-
-    if (loginCount > 4){ status.textContent = '🔒 本網頁目前僅供實驗，尚未全平台全方測驗，請等待發表。'; return { ok:false, reason:'login', login_count: loginCount, play_count: playCount }; }
-    return { ok:true, reason: null, login_count: loginCount, play_count: playCount };
-  }
-
   function makeIdemKey(){
     try { if (crypto?.randomUUID) return crypto.randomUUID(); } catch(_) {}
     return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -311,9 +295,6 @@
   async function generateNPC() {
     const btn = document.getElementById('genBtn');
     const status = document.getElementById('statusMessage');
-
-    const pre = await precheckQuotaBeforeGenerate();
-    if (!pre.ok) { try { btn.disabled = true; setTimeout(()=>btn.disabled=false, 3000); } catch(_){} return; }
 
     const userId     = safeGetLocal('userId');
     const userEmail  = safeGetLocal('userEmail');

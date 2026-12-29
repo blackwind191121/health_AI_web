@@ -1591,6 +1591,9 @@ if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
 
   speechRecognition.onerror = (event) => {
     console.warn('[speech] error:', event);
+    if (!window.isSecureContext && ['not-allowed', 'service-not-allowed'].includes(event.error)) {
+      alert('用教室網址開啟時，瀏覽器不允許使用麥克風，請改用打字。');
+    }
     isListening = false;
     micBtn?.classList.remove('listening');
   };

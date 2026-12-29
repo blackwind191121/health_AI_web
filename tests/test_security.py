@@ -117,6 +117,20 @@ def test_login_sets_a_protected_cookie(client, fake_db, monkeypatch, user):
     assert fake_db.log[-1] == "COMMIT"
 
 
+def test_only_returning_users_get_their_login_counted(client, fake_db, monkeypatch, user):
+    """舊帳號每次登入加 1，而且在讀出次數之前；新帳號建立時就是 1，不再加。"""
+    google(monkeypatch)
+    fake_db.answers = {"SELECT user_id": [{"user_id": 7}], "SELECT id, email, name": [user]}
+    assert client.post("/api3001/auth/google", json={"credential": "ok"}).status_code == 200
+    steps = [i for i, sql in enumerate(fake_db.log) if sql.startswith(("UPDATE users SET login_count", "SELECT id, email"))]
+    assert len(steps) == 2 and fake_db.log[steps[0]].startswith("UPDATE")
+
+    fake_db.log.clear()
+    fake_db.answers = {"SELECT id, email, name": [user]}
+    assert client.post("/api3001/auth/google", json={"credential": "ok"}).status_code == 200
+    assert not any(sql.startswith("UPDATE users") for sql in fake_db.log)
+
+
 def test_unverified_or_invalid_google_accounts_never_reach_the_database(client, fake_db, monkeypatch):
     def invalid(credential):
         raise ValueError("invalid")
